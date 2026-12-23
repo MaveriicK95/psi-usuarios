@@ -1,0 +1,48 @@
+<div class="cabecera">
+  <h1>Nuevo usuario</h1>
+</div>
+
+<form [formGroup]="form" (ngSubmit)="crear()" novalidate>
+  <h2>Acceso</h2>
+  <div class="acceso">
+    <mat-form-field>
+      <mat-label>Nombre de usuario</mat-label>
+      <input matInput formControlName="username" autocomplete="off" required />
+      <mat-error>El nombre de usuario es obligatorio</mat-error>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Contraseña</mat-label>
+      <input
+        matInput
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        required
+      />
+      <mat-hint>16 caracteres o más, con número, minúscula, mayúscula y carácter especial</mat-hint>
+      <mat-error
+        >Necesita 16 caracteres o más, con número, minúscula, mayúscula y carácter
+        especial</mat-error
+      >
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Rol</mat-label>
+      <mat-select formControlName="rol">
+        @for (rol of roles; track rol.valor) {
+          <mat-option [value]="rol.valor">{{ rol.texto }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <h2>Datos personales</h2>
+  <usr-datos [form]="form.controls.datos" />
+
+  @if (error()) {
+    <div class="error" role="alert">{{ error() }}</div>
+  }
+  <div class="acciones">
+    <button matButton="filled" type="submit" [disabled]="guardando()">Crear usuario</button>
+    <a matButton routerLink="..">Cancelar</a>
+  </div>
+</form>

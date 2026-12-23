@@ -1,0 +1,25 @@
+# psi-usuarios
+
+Microfrontend de gestion de usuarios. Lo carga `psi` en la ruta `/usuarios`, solo para administradores.
+
+## Arrancar
+
+Necesita Node.js 26, los microservicios `security` (1001) y `users` (1002), y `psi` (4200).
+
+```
+npm install
+npm start
+```
+
+Se sirve en `http://localhost:4201`, pero **se usa desde `http://localhost:4200/usuarios`**: la sesion
+y el token los pone `psi`. Abierto suelto muestra las pantallas, pero las llamadas dan 401.
+
+- `npm test`: tests
+- `npm run build`: compilacion de produccion en `dist/`
+
+## Que expone
+
+`./routes` (`src/app/usuarios.routes.ts`): listado, alta (`nuevo`) y ficha (`:id`).
+La direccion del microservicio esta en `src/app/comun/api.config.ts`.
+
+Las versiones de Angular y Angular Material tienen que coincidir con las de `psi`, porque se comparten.

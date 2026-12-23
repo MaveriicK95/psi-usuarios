@@ -1,0 +1,25 @@
+section {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+.estado {
+  font-weight: 700;
+}
+
+.linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+
+  mat-form-field {
+    flex: 0 1 360px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}

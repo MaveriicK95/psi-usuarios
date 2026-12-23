@@ -1,0 +1,96 @@
+<div class="cabecera">
+  <h1>{{ usuario()?.username ?? 'Usuario' }}</h1>
+  <a matButton routerLink="..">Volver al listado</a>
+</div>
+
+@if (error()) {
+  <div class="error" role="alert">
+    {{ error() }}
+    @if (!usuario()) {
+      <button matButton type="button" (click)="cargar()">Reintentar</button>
+    }
+  </div>
+}
+@if (ocupado()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
+}
+
+@if (usuario(); as u) {
+  <section>
+    <h2>Datos personales</h2>
+    <form [formGroup]="datos" (ngSubmit)="guardar()" novalidate>
+      <usr-datos [form]="datos" />
+      @if (!u.deletedOn) {
+        <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar cambios</button>
+      }
+    </form>
+  </section>
+
+  <section>
+    <h2>
+      Estado: <span class="estado">{{ estado() }}</span>
+    </h2>
+    <div class="acciones">
+      @if (u.deletedOn) {
+        <button matButton="filled" type="button" [disabled]="ocupado()" (click)="reactivar()">
+          Reactivar
+        </button>
+      } @else {
+        @if (u.enabled === false) {
+          <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="desbloquear()">
+            Desbloquear
+          </button>
+        } @else {
+          <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="bloquear()">
+            Bloquear
+          </button>
+        }
+        <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="darDeBaja()">
+          Dar de baja
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (!u.deletedOn) {
+    <section>
+      <h2>Acceso</h2>
+      <div class="linea">
+        <mat-form-field>
+          <mat-label>Rol</mat-label>
+          <mat-select [formControl]="rol" required>
+            @for (opcion of roles; track opcion.valor) {
+              <mat-option [value]="opcion.valor">{{ opcion.texto }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>Elige un rol</mat-error>
+        </mat-form-field>
+        <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="cambiarRol()">
+          Cambiar rol
+        </button>
+      </div>
+      <form class="linea" (submit)="$event.preventDefault(); cambiarContrasena()">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Contraseña nueva</mat-label>
+          <input
+            matInput
+            type="password"
+            [formControl]="contrasena"
+            autocomplete="new-password"
+            required
+          />
+          <mat-hint
+            >16 caracteres o más, con número, minúscula, mayúscula y carácter especial</mat-hint
+          >
+          <mat-error
+            >Necesita 16 caracteres o más, con número, minúscula, mayúscula y carácter
+            especial</mat-error
+          >
+        </mat-form-field>
+        <button matButton="outlined" type="submit" [disabled]="ocupado()">
+          Cambiar contraseña
+        </button>
+      </form>
+    </section>
+  }
+}

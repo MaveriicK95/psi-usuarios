@@ -1,0 +1,69 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Datos } from '../comun/datos';
+import { contrasenaSegura, crearDatosForm, leerDatos, obligatorio } from '../comun/formularios';
+import { ROLES, Rol } from '../comun/modelo';
+import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
+
+@Component({
+  selector: 'usr-alta',
+  imports: [
+    Datos,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
+  templateUrl: './alta.html',
+  styleUrls: ['../comun/pagina.scss', './alta.scss'],
+})
+export class Alta {
+  private readonly api = inject(UsuariosApi);
+  private readonly avisos = inject(MatSnackBar);
+  private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+
+  protected readonly roles = ROLES;
+  protected readonly guardando = signal(false);
+  protected readonly error = signal('');
+  protected readonly form = new FormGroup({
+    username: new FormControl('', { nonNullable: true, validators: obligatorio }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, contrasenaSegura],
+    }),
+    rol: new FormControl<Rol>('PSYCHO_USER', { nonNullable: true }),
+    datos: crearDatosForm(),
+  });
+
+  protected crear(): void {
+    if (this.guardando()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const { username, password, rol } = this.form.getRawValue();
+    this.guardando.set(true);
+    this.error.set('');
+    this.api
+      .crear({ username: username.trim(), password, ...leerDatos(this.form.controls.datos) }, rol)
+      .subscribe({
+        next: (usuario) => {
+          this.avisos.open('Usuario creado', undefined, { duration: 4000 });
+          this.router.navigate(['..', usuario.id], { relativeTo: this.ruta });
+        },
+        error: (error) => {
+          this.error.set(mensajeDeError(error));
+          this.guardando.set(false);
+        },
+      });
+  }
+}

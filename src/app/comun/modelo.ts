@@ -36,6 +36,8 @@ export interface ResumenUsuario {
   apellido2: string | null;
   dni: string;
   estado: 'ALTA' | 'BAJA';
+  /** Sigue de alta, pero no puede iniciar sesion. */
+  bloqueado: boolean;
   fechaAlta: string;
   /** En blanco si no esta de baja. */
   fechaBaja: string;

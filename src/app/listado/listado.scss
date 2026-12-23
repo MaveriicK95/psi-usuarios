@@ -1,3 +1,8 @@
+.buscador {
+  width: min(480px, 100%);
+  margin-bottom: 8px;
+}
+
 .tabla {
   overflow-x: auto;
 }
@@ -22,6 +27,11 @@ td {
 .estado.baja {
   background: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-on-surface-variant);
+}
+
+.estado.bloqueado {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
 }
 
 .vacio {

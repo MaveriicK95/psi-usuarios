@@ -73,6 +73,7 @@ describe('Gestion de usuarios', () => {
               apellido2: null,
               dni: '12345678Z',
               estado: 'BAJA',
+              bloqueado: false,
               fechaAlta: '2026-12-01',
               fechaBaja: '2026-12-23',
             },
@@ -91,6 +92,46 @@ describe('Gestion de usuarios', () => {
       expect(celdas).toEqual(['Garcia, Ana', '12345678Z', 'Baja', '01/12/2026', '23/12/2026']);
       expect(page().querySelector('td a')?.getAttribute('href')).toBe('/usuarios/1');
       expect(page().textContent).toContain('1 – 1 de 1');
+    });
+
+    it('busca al dejar de escribir y vuelve a la primera pagina', async () => {
+      const vacia = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+      await harness.navigateByUrl('/usuarios');
+      backend.expectOne(URL_PAGINA).flush(ok({ ...vacia, totalElements: 60, totalPages: 3 }));
+      await estable();
+      page().querySelector<HTMLButtonElement>('[aria-label="Página siguiente"]')!.click();
+      backend.expectOne(`${USUARIOS_URL}/paginado?page=1&size=20`).flush(ok(vacia));
+
+      const buscador = page().querySelector<HTMLInputElement>('[role="searchbox"]')!;
+      for (const texto of ['g', 'garcia ', 'garcia ana ']) {
+        buscador.value = texto;
+        buscador.dispatchEvent(new Event('input'));
+      }
+      await vi.waitFor(() =>
+        backend.expectOne(`${URL_PAGINA}&buscar=garcia%20ana`).flush(ok(vacia)),
+      );
+      await estable();
+      expect(page().textContent).toContain('Ningún usuario coincide');
+    });
+
+    it('distingue a los usuarios bloqueados', async () => {
+      await harness.navigateByUrl('/usuarios');
+      const fila = { nombre: 'Ana', apellido1: 'Garcia', fechaAlta: '2026-12-01', fechaBaja: '' };
+      backend.expectOne(URL_PAGINA).flush(
+        ok({
+          content: [
+            { ...fila, id: '1', estado: 'ALTA', bloqueado: true },
+            { ...fila, id: '2', estado: 'ALTA', bloqueado: false },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 2,
+          totalPages: 1,
+        }),
+      );
+      await estable();
+      const estados = [...page().querySelectorAll('.estado')].map((e) => e.textContent);
+      expect(estados).toEqual(['Bloqueado', 'Alta']);
     });
 
     it('explica el error y permite reintentar', async () => {

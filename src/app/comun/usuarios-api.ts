@@ -17,10 +17,10 @@ import {
 export class UsuariosApi {
   private readonly http = inject(HttpClient);
 
-  pagina(page: number, size: number): Observable<Pagina<ResumenUsuario>> {
+  pagina(page: number, size: number, buscar = ''): Observable<Pagina<ResumenUsuario>> {
     return this.http
       .get<Respuesta<Pagina<ResumenUsuario>>>(`${USUARIOS_URL}/paginado`, {
-        params: { page, size },
+        params: buscar ? { page, size, buscar } : { page, size },
       })
       .pipe(map((respuesta) => respuesta.root));
   }

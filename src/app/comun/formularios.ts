@@ -5,7 +5,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { DatosUsuario, TipoDocumento } from './modelo';
+import { DatosUsuario, RolesUsuario, TipoDocumento } from './modelo';
 
 const texto = (...validadores: ((c: AbstractControl) => ValidationErrors | null)[]) =>
   new FormControl('', { nonNullable: true, validators: validadores });
@@ -49,4 +49,22 @@ export function leerDatos(form: DatosForm): DatosUsuario {
     secondLastName: datos.secondLastName.trim() || null,
     docIdent: datos.docIdent.trim(),
   };
+}
+
+export function crearRolesForm() {
+  return new FormGroup(
+    {
+      types: new FormControl<string[]>([], { nonNullable: true, validators: Validators.required }),
+      admin: new FormControl(false, { nonNullable: true }),
+    },
+    { validators: adminProfesional },
+  );
+}
+
+export type RolesForm = ReturnType<typeof crearRolesForm>;
+
+function adminProfesional(control: AbstractControl): ValidationErrors | null {
+  const { types, admin }: RolesUsuario = control.getRawValue();
+  const profesional = types.some((tipo) => tipo.startsWith('PSYCHO_PROFESIONAL_'));
+  return admin && types.length && !profesional ? { adminNoProfesional: true } : null;
 }

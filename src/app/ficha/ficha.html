@@ -54,21 +54,15 @@
 
   @if (!u.deletedOn) {
     <section>
-      <h2>Acceso</h2>
-      <div class="linea">
-        <mat-form-field>
-          <mat-label>Rol</mat-label>
-          <mat-select [formControl]="rol" required>
-            @for (opcion of roles; track opcion.valor) {
-              <mat-option [value]="opcion.valor">{{ opcion.texto }}</mat-option>
-            }
-          </mat-select>
-          <mat-error>Elige un rol</mat-error>
-        </mat-form-field>
-        <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="cambiarRol()">
-          Cambiar rol
-        </button>
-      </div>
+      <h2>Roles</h2>
+      <usr-roles [form]="roles" />
+      <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="cambiarRoles()">
+        Cambiar roles
+      </button>
+    </section>
+
+    <section>
+      <h2>Contraseña</h2>
       <form class="linea" (submit)="$event.preventDefault(); cambiarContrasena()">
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>Contraseña nueva</mat-label>

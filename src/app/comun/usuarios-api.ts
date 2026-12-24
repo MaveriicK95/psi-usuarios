@@ -4,11 +4,13 @@ import { Observable, map } from 'rxjs';
 import { USUARIOS_URL } from './api.config';
 import {
   DatosUsuario,
+  Grupo,
   NuevoUsuario,
   Pagina,
   Respuesta,
   ResumenUsuario,
-  Rol,
+  RolesUsuario,
+  TipoUsuario,
   Usuario,
 } from './modelo';
 
@@ -29,9 +31,8 @@ export class UsuariosApi {
     return this.http.get<Respuesta<Usuario>>(this.url(id)).pipe(map((respuesta) => respuesta.root));
   }
 
-  crear(usuario: NuevoUsuario, rol: Rol): Observable<Usuario> {
-    const operacion =
-      rol === 'PSYCHO_ADMIN' ? 'crearAdministradorCompleto' : 'crearUsuarioCompleto';
+  crear(usuario: NuevoUsuario, admin: boolean): Observable<Usuario> {
+    const operacion = admin ? 'crearAdministradorCompleto' : 'crearUsuarioCompleto';
     return this.http
       .post<Respuesta<Usuario>>(`${USUARIOS_URL}/${operacion}`, usuario)
       .pipe(map((respuesta) => respuesta.root));
@@ -49,8 +50,18 @@ export class UsuariosApi {
     return this.http.put(this.url(id, 'desbloquear'), null);
   }
 
-  cambiarRol(id: string, securityRole: Rol): Observable<unknown> {
-    return this.http.put(this.url(id, 'rol'), { securityRole });
+  cambiarRoles(id: string, roles: RolesUsuario): Observable<unknown> {
+    return this.http.put(this.url(id, 'roles'), roles);
+  }
+
+  tipos(): Observable<TipoUsuario[]> {
+    return this.http
+      .get<Respuesta<TipoUsuario[]>>(`${USUARIOS_URL}/tipos`)
+      .pipe(map((respuesta) => respuesta.root));
+  }
+
+  crearTipo(group: Grupo, name: string): Observable<unknown> {
+    return this.http.post(`${USUARIOS_URL}/tipos`, { group, name });
   }
 
   cambiarContrasena(id: string, password: string): Observable<unknown> {

@@ -4,8 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { USUARIOS_URL } from './comun/api.config';
-import { contrasenaSegura } from './comun/formularios';
-import { Usuario } from './comun/modelo';
+import { contrasenaSegura, crearRolesForm } from './comun/formularios';
+import { TipoUsuario, Usuario } from './comun/modelo';
 import { routes } from './usuarios.routes';
 import { FormControl } from '@angular/forms';
 
@@ -20,8 +20,13 @@ const ANA: Usuario = {
   docIdentType: 'NIF',
   docIdent: '12345678Z',
   enabled: true,
-  securityRole: 'PSYCHO_USER',
+  types: ['PSYCHO_CLIENTE_PACIENTE'],
+  admin: false,
 };
+const TIPOS: TipoUsuario[] = [
+  { code: 'PSYCHO_PROFESIONAL_MEDICINA', group: 'PROFESIONAL', name: 'Medicina' },
+  { code: 'PSYCHO_CLIENTE_PACIENTE', group: 'CLIENTE', name: 'Paciente' },
+];
 
 describe('Gestion de usuarios', () => {
   let backend: HttpTestingController;
@@ -51,10 +56,24 @@ describe('Gestion de usuarios', () => {
     input.dispatchEvent(new Event('input'));
   };
   const estable = () => harness.fixture.whenStable();
+  const darTipos = () => backend.expectOne(`${USUARIOS_URL}/tipos`).flush(ok(TIPOS));
+  /** Abre el desplegable y marca las opciones. */
+  async function elegirTipos(...nombres: string[]) {
+    page().querySelector<HTMLElement>('usr-roles .mat-mdc-select-trigger')!.click();
+    await estable();
+    for (const nombre of nombres) {
+      [...document.querySelectorAll<HTMLElement>('mat-option')]
+        .find((o) => o.textContent?.trim() === nombre)!
+        .click();
+    }
+    await estable();
+  }
 
   async function abrirFicha(usuario: Usuario) {
     await harness.navigateByUrl('/usuarios/1');
     backend.expectOne(`${USUARIOS_URL}/1`).flush(ok(usuario));
+    await estable();
+    if (!usuario.deletedOn) darTipos();
     await estable();
   }
 
@@ -146,7 +165,11 @@ describe('Gestion de usuarios', () => {
   });
 
   describe('alta', () => {
-    beforeEach(() => harness.navigateByUrl('/usuarios/nuevo'));
+    beforeEach(async () => {
+      await harness.navigateByUrl('/usuarios/nuevo');
+      darTipos();
+      await estable();
+    });
 
     function rellenar() {
       escribir('username', 'ana');
@@ -166,11 +189,13 @@ describe('Gestion de usuarios', () => {
 
     it('crea el usuario y abre su ficha', async () => {
       rellenar();
+      await elegirTipos('Medicina', 'Paciente');
       boton('Crear usuario')!.click();
       const alta = backend.expectOne(`${USUARIOS_URL}/crearUsuarioCompleto`);
       expect(alta.request.body).toEqual({
         username: 'ana',
         password: 'Clave-Segura-2026',
+        types: ['PSYCHO_PROFESIONAL_MEDICINA', 'PSYCHO_CLIENTE_PACIENTE'],
         email: 'ana@example.com',
         firstName: 'Ana',
         lastName: 'Garcia',
@@ -185,8 +210,22 @@ describe('Gestion de usuarios', () => {
       backend.expectOne(`${USUARIOS_URL}/1`);
     });
 
+    it('un administrador tiene que ser profesional', async () => {
+      rellenar();
+      await elegirTipos('Paciente');
+      page().querySelector<HTMLInputElement>('mat-checkbox input')!.click();
+      boton('Crear usuario')!.click();
+      await estable();
+      expect(page().textContent).toContain('Solo un profesional puede ser administrador');
+
+      await elegirTipos('Medicina');
+      boton('Crear usuario')!.click();
+      backend.expectOne(`${USUARIOS_URL}/crearAdministradorCompleto`);
+    });
+
     it('muestra el motivo del rechazo y conserva lo escrito', async () => {
       rellenar();
+      await elegirTipos('Paciente');
       boton('Crear usuario')!.click();
       backend
         .expectOne(`${USUARIOS_URL}/crearUsuarioCompleto`)
@@ -234,6 +273,28 @@ describe('Gestion de usuarios', () => {
       expect(boton('Desbloquear')).toBeDefined();
     });
 
+    it('cambia los tipos y el permiso de administrador', async () => {
+      await abrirFicha(ANA);
+      await elegirTipos('Medicina');
+      page().querySelector<HTMLInputElement>('mat-checkbox input')!.click();
+      boton('Cambiar roles')!.click();
+      const cambio = backend.expectOne(`${USUARIOS_URL}/1/roles`);
+      expect(cambio.request.body.admin).toBe(true);
+      expect([...cambio.request.body.types].sort()).toEqual([
+        'PSYCHO_CLIENTE_PACIENTE',
+        'PSYCHO_PROFESIONAL_MEDICINA',
+      ]);
+      cambio.flush(ok(null));
+      backend.expectOne(`${USUARIOS_URL}/1`).flush(ok(ANA));
+    });
+
+    it('un usuario sin tipos no los pierde sin avisar', async () => {
+      await abrirFicha({ ...ANA, types: [], admin: true });
+      boton('Cambiar roles')!.click();
+      await estable();
+      expect(page().textContent).toContain('Elige al menos un tipo');
+    });
+
     it('a un usuario de baja solo se le puede reactivar', async () => {
       await abrirFicha({ ...ANA, enabled: false, deletedOn: '2026-12-23T10:00:00Z' });
       const botones = [...page().querySelectorAll('button')].map((b) => b.textContent?.trim());
@@ -242,6 +303,39 @@ describe('Gestion de usuarios', () => {
         page().querySelector<HTMLInputElement>('[formControlName="firstName"]')!.disabled,
       ).toBe(true);
     });
+  });
+
+  describe('tipos', () => {
+    it('los muestra por grupo y permite anadir', async () => {
+      await harness.navigateByUrl('/usuarios/tipos');
+      darTipos();
+      await estable();
+      const grupos = [...page().querySelectorAll('section')].map((s) =>
+        s.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(grupos).toEqual(['ProfesionalesMedicina', 'ClientesPaciente']);
+
+      escribir('name', ' Limpieza ');
+      boton('Añadir tipo')!.click();
+      const alta = backend.expectOne(`${USUARIOS_URL}/tipos`);
+      expect(alta.request.body).toEqual({ group: 'PROFESIONAL', name: 'Limpieza' });
+      alta.flush(ok(null));
+      darTipos();
+      await estable();
+      expect(page().querySelector('mat-error')).toBeNull();
+    });
+  });
+
+  it('solo los profesionales pueden ser administradores', () => {
+    const valido = (types: string[], admin: boolean) => {
+      const form = crearRolesForm();
+      form.setValue({ types, admin });
+      return form.valid;
+    };
+    expect(valido(['PSYCHO_PROFESIONAL_MEDICINA', 'PSYCHO_CLIENTE_PACIENTE'], true)).toBe(true);
+    expect(valido(['PSYCHO_CLIENTE_PACIENTE'], false)).toBe(true);
+    expect(valido(['PSYCHO_CLIENTE_PACIENTE'], true)).toBe(false);
+    expect(valido([], false)).toBe(false);
   });
 
   it('exige los mismos requisitos de contrasena que el servicio', () => {

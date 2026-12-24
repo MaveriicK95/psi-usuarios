@@ -6,14 +6,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, filter, switchMap } from 'rxjs';
 import { Confirmar, Pregunta } from '../comun/confirmar';
 import { Datos } from '../comun/datos';
-import { contrasenaSegura, crearDatosForm, leerDatos } from '../comun/formularios';
-import { ROLES, Rol, Usuario } from '../comun/modelo';
+import { contrasenaSegura, crearDatosForm, crearRolesForm, leerDatos } from '../comun/formularios';
+import { Usuario } from '../comun/modelo';
+import { Roles } from '../comun/roles';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
 
 @Component({
@@ -24,8 +24,8 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
     MatFormFieldModule,
     MatInputModule,
     MatProgressBarModule,
-    MatSelectModule,
     ReactiveFormsModule,
+    Roles,
     RouterLink,
   ],
   templateUrl: './ficha.html',
@@ -38,7 +38,6 @@ export class Ficha {
   private readonly destroyRef = inject(DestroyRef);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
 
-  protected readonly roles = ROLES;
   protected readonly usuario = signal<Usuario | undefined>(undefined);
   protected readonly ocupado = signal(false);
   protected readonly error = signal('');
@@ -49,7 +48,7 @@ export class Ficha {
   });
 
   protected readonly datos = crearDatosForm();
-  protected readonly rol = new FormControl<Rol | null>(null, Validators.required);
+  protected readonly roles = crearRolesForm();
   protected readonly contrasena = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, contrasenaSegura],
@@ -79,12 +78,12 @@ export class Ficha {
     this.ejecutar(this.api.modificar(this.id, leerDatos(this.datos)), 'Cambios guardados');
   }
 
-  protected cambiarRol(): void {
-    if (!this.rol.value) {
-      this.rol.markAsTouched();
+  protected cambiarRoles(): void {
+    if (this.roles.invalid) {
+      this.roles.markAllAsTouched();
       return;
     }
-    this.ejecutar(this.api.cambiarRol(this.id, this.rol.value), 'Rol cambiado');
+    this.ejecutar(this.api.cambiarRoles(this.id, this.roles.getRawValue()), 'Roles cambiados');
   }
 
   protected cambiarContrasena(): void {
@@ -158,7 +157,7 @@ export class Ficha {
 
   private mostrar(usuario: Usuario): void {
     this.datos.reset({ ...usuario, secondLastName: usuario.secondLastName ?? '' });
-    this.rol.reset(usuario.securityRole ?? null);
+    this.roles.reset({ types: usuario.types ?? [], admin: usuario.admin ?? false });
     this.contrasena.reset();
     if (usuario.deletedOn) this.datos.disable();
     else this.datos.enable();

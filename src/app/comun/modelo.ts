@@ -1,10 +1,24 @@
-export type Rol = 'PSYCHO_ADMIN' | 'PSYCHO_USER';
+export type Grupo = 'PROFESIONAL' | 'CLIENTE';
 export type TipoDocumento = 'NIF' | 'NIE' | 'CIF' | 'PASAPORTE';
 
-export const ROLES: { valor: Rol; texto: string }[] = [
-  { valor: 'PSYCHO_USER', texto: 'Usuario' },
-  { valor: 'PSYCHO_ADMIN', texto: 'Administrador' },
+export const GRUPOS: { valor: Grupo; texto: string }[] = [
+  { valor: 'PROFESIONAL', texto: 'Profesionales' },
+  { valor: 'CLIENTE', texto: 'Clientes' },
 ];
+
+/** Por ejemplo, medicina o paciente. */
+export interface TipoUsuario {
+  code: string;
+  group: Grupo;
+  name: string;
+}
+
+export interface RolesUsuario {
+  /** Codigos de los tipos. Pueden ser de los dos grupos. */
+  types: string[];
+  /** Puede gestionar usuarios. Solo para profesionales. */
+  admin: boolean;
+}
 
 export const TIPOS_DOCUMENTO: { valor: TipoDocumento; texto: string }[] = [
   { valor: 'NIF', texto: 'NIF' },
@@ -57,6 +71,7 @@ export interface DatosUsuario {
 export interface NuevoUsuario extends DatosUsuario {
   username: string;
   password: string;
+  types: string[];
 }
 
 export interface Usuario extends DatosUsuario {
@@ -64,7 +79,8 @@ export interface Usuario extends DatosUsuario {
   username: string;
   /** False si esta bloqueado o de baja. */
   enabled?: boolean;
-  securityRole?: Rol;
+  types?: string[];
+  admin?: boolean;
   /** Solo en los usuarios de baja. */
   deletedOn?: string;
 }

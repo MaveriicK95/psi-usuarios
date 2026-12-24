@@ -3,12 +3,17 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Datos } from '../comun/datos';
-import { contrasenaSegura, crearDatosForm, leerDatos, obligatorio } from '../comun/formularios';
-import { ROLES, Rol } from '../comun/modelo';
+import {
+  contrasenaSegura,
+  crearDatosForm,
+  crearRolesForm,
+  leerDatos,
+  obligatorio,
+} from '../comun/formularios';
+import { Roles } from '../comun/roles';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
 
 @Component({
@@ -18,8 +23,8 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
     ReactiveFormsModule,
+    Roles,
     RouterLink,
   ],
   templateUrl: './alta.html',
@@ -31,7 +36,6 @@ export class Alta {
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
 
-  protected readonly roles = ROLES;
   protected readonly guardando = signal(false);
   protected readonly error = signal('');
   protected readonly form = new FormGroup({
@@ -40,7 +44,7 @@ export class Alta {
       nonNullable: true,
       validators: [Validators.required, contrasenaSegura],
     }),
-    rol: new FormControl<Rol>('PSYCHO_USER', { nonNullable: true }),
+    roles: crearRolesForm(),
     datos: crearDatosForm(),
   });
 
@@ -50,11 +54,19 @@ export class Alta {
       this.form.markAllAsTouched();
       return;
     }
-    const { username, password, rol } = this.form.getRawValue();
+    const { username, password, roles } = this.form.getRawValue();
     this.guardando.set(true);
     this.error.set('');
     this.api
-      .crear({ username: username.trim(), password, ...leerDatos(this.form.controls.datos) }, rol)
+      .crear(
+        {
+          username: username.trim(),
+          password,
+          types: roles.types,
+          ...leerDatos(this.form.controls.datos),
+        },
+        roles.admin,
+      )
       .subscribe({
         next: (usuario) => {
           this.avisos.open('Usuario creado', undefined, { duration: 4000 });

@@ -25,15 +25,10 @@
         especial</mat-error
       >
     </mat-form-field>
-    <mat-form-field>
-      <mat-label>Rol</mat-label>
-      <mat-select formControlName="rol">
-        @for (rol of roles; track rol.valor) {
-          <mat-option [value]="rol.valor">{{ rol.texto }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
   </div>
+
+  <h2>Roles</h2>
+  <usr-roles [form]="form.controls.roles" />
 
   <h2>Datos personales</h2>
   <usr-datos [form]="form.controls.datos" />

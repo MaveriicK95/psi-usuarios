@@ -1,3 +1,9 @@
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .buscador {
   width: min(480px, 100%);
   margin-bottom: 8px;

@@ -1,18 +1,28 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import { Subscription, debounceTime, distinctUntilChanged, map } from 'rxjs';
-import { Pagina, ResumenUsuario } from '../comun/modelo';
+import { Subscription, debounceTime, distinctUntilChanged, forkJoin, map } from 'rxjs';
+import {
+  Estado,
+  Filtros,
+  Pagina,
+  ResumenUsuario,
+  TipoUsuario,
+  agruparTipos,
+} from '../comun/modelo';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
+
+const SIN_FILTROS: Filtros = { buscar: '', rol: [], estado: '' };
 
 @Component({
   selector: 'usr-listado',
@@ -24,6 +34,7 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
     MatInputModule,
     MatPaginatorModule,
     MatProgressBarModule,
+    MatSelectModule,
     MatTableModule,
     ReactiveFormsModule,
     RouterLink,
@@ -37,25 +48,50 @@ export class Listado {
   private numero = 0;
   private tamano = 20;
 
-  protected readonly columnas = ['nombre', 'documento', 'estado', 'alta', 'baja'];
-  protected readonly buscador = new FormControl('', { nonNullable: true });
-  /** Lo que se esta buscando, que puede ir por detras de lo que se escribe. */
-  protected readonly busqueda = signal('');
+  protected readonly columnas = ['nombre', 'documento', 'roles', 'estado', 'alta', 'baja'];
+  protected readonly estados: { valor: Estado; texto: string }[] = [
+    { valor: 'ALTA', texto: 'Alta' },
+    { valor: 'BLOQUEADO', texto: 'Bloqueado' },
+    { valor: 'BAJA', texto: 'Baja' },
+  ];
+  protected readonly form = new FormGroup({
+    buscar: new FormControl('', { nonNullable: true }),
+    rol: new FormControl<string[]>([], { nonNullable: true }),
+    estado: new FormControl<Estado | ''>('', { nonNullable: true }),
+  });
+  /** Los que se estan aplicando, que pueden ir por detras de los elegidos. */
+  protected readonly filtros = signal(SIN_FILTROS);
+  protected readonly hayFiltros = computed(() => {
+    const { buscar, rol, estado } = this.filtros();
+    return !!(buscar || rol.length || estado);
+  });
+  private readonly tipos = signal<TipoUsuario[]>([]);
+  protected readonly grupos = computed(() => agruparTipos(this.tipos()));
+  /** Socrates solo aparece si lo es quien ha iniciado sesion. */
+  protected readonly permisos = signal<{ code: string; name: string }[]>([]);
+  private readonly nombres = computed(
+    () => new Map([...this.permisos(), ...this.tipos()].map(({ code, name }) => [code, name])),
+  );
   protected readonly pagina = signal<Pagina<ResumenUsuario> | undefined>(undefined);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
+  protected readonly errorRoles = signal('');
 
   constructor() {
+    this.cargarRoles();
     this.cargar();
-    this.buscador.valueChanges
+    this.form.valueChanges
       .pipe(
         debounceTime(300),
-        map((texto) => texto.trim()),
-        distinctUntilChanged(),
+        map(() => {
+          const filtros = this.form.getRawValue();
+          return { ...filtros, buscar: filtros.buscar.trim() };
+        }),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
         takeUntilDestroyed(),
       )
-      .subscribe((texto) => {
-        this.busqueda.set(texto);
+      .subscribe((filtros) => {
+        this.filtros.set(filtros);
         this.numero = 0;
         this.cargar();
       });
@@ -64,6 +100,10 @@ export class Listado {
   protected nombreCompleto(usuario: ResumenUsuario): string {
     const apellidos = [usuario.apellido1, usuario.apellido2].filter(Boolean).join(' ');
     return `${apellidos}, ${usuario.nombre}`;
+  }
+
+  protected nombresRoles(usuario: ResumenUsuario): string {
+    return usuario.roles.map((rol) => this.nombres().get(rol) ?? rol).join(', ') || 'Sin rol';
   }
 
   protected estado(usuario: ResumenUsuario): string {
@@ -77,12 +117,26 @@ export class Listado {
     this.cargar();
   }
 
+  protected cargarRoles(): void {
+    this.errorRoles.set('');
+    forkJoin([this.api.tipos(), this.api.permisos()]).subscribe({
+      next: ([tipos, permisos]) => {
+        this.tipos.set(tipos);
+        this.permisos.set([
+          { code: 'PSYCHO_ADMIN', name: 'Administrador' },
+          ...(permisos.socrates ? [{ code: 'PSYCHO_SOCRATES', name: 'Sócrates' }] : []),
+        ]);
+      },
+      error: (error) => this.errorRoles.set(mensajeDeError(error)),
+    });
+  }
+
   protected cargar(): void {
     // Si se busca o se cambia de pagina muy rapido, solo cuenta la ultima peticion.
     this.peticion?.unsubscribe();
     this.cargando.set(true);
     this.error.set('');
-    this.peticion = this.api.pagina(this.numero, this.tamano, this.busqueda()).subscribe({
+    this.peticion = this.api.pagina(this.numero, this.tamano, this.filtros()).subscribe({
       next: (pagina) => {
         this.pagina.set(pagina);
         this.cargando.set(false);

@@ -5,7 +5,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { RolesForm } from './formularios';
-import { GRUPOS, Permisos, TipoUsuario } from './modelo';
+import { Permisos, TipoUsuario, agruparTipos } from './modelo';
 import { forkJoin } from 'rxjs';
 import { UsuariosApi, mensajeDeError } from './usuarios-api';
 
@@ -82,12 +82,7 @@ export class Roles {
 
   readonly form = input.required<RolesForm>();
   protected readonly error = signal('');
-  protected readonly grupos = computed(() =>
-    GRUPOS.map((grupo) => ({
-      ...grupo,
-      tipos: this.tipos().filter((tipo) => tipo.group === grupo.valor),
-    })).filter((grupo) => grupo.tipos.length),
-  );
+  protected readonly grupos = computed(() => agruparTipos(this.tipos()));
 
   constructor() {
     this.cargar();

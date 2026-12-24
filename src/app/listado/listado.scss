@@ -4,9 +4,20 @@
   gap: 8px;
 }
 
-.buscador {
-  width: min(480px, 100%);
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   margin-bottom: 8px;
+}
+
+.filtros mat-form-field {
+  flex: 1 1 180px;
+}
+
+.filtros .buscador {
+  flex: 2 1 360px;
 }
 
 .tabla {
@@ -21,6 +32,11 @@ td a {
 th,
 td {
   white-space: nowrap;
+}
+
+td.roles {
+  min-width: 160px;
+  white-space: normal;
 }
 
 .estado {

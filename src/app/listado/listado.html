@@ -6,35 +6,72 @@
   </div>
 </div>
 
-<mat-form-field class="buscador" subscriptSizing="dynamic">
-  <mat-label>Buscar por nombre, apellidos o documento</mat-label>
-  <input
-    matInput
-    type="text"
-    role="searchbox"
-    [formControl]="buscador"
-    maxlength="100"
-    autocomplete="off"
-  />
-  @if (buscador.value) {
-    <button
-      matSuffix
-      matIconButton
-      type="button"
-      aria-label="Borrar la búsqueda"
-      (click)="buscador.reset()"
-    >
-      <mat-icon>close</mat-icon>
-    </button>
-  } @else {
-    <mat-icon matSuffix>search</mat-icon>
+<div class="filtros" [formGroup]="form">
+  <mat-form-field class="buscador" subscriptSizing="dynamic">
+    <mat-label>Nombre, apellidos o documento</mat-label>
+    <input
+      matInput
+      type="text"
+      role="searchbox"
+      formControlName="buscar"
+      maxlength="100"
+      autocomplete="off"
+    />
+    @if (form.controls.buscar.value) {
+      <button
+        matSuffix
+        matIconButton
+        type="button"
+        aria-label="Borrar la búsqueda"
+        (click)="form.controls.buscar.reset()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    } @else {
+      <mat-icon matSuffix>search</mat-icon>
+    }
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Roles</mat-label>
+    <mat-select formControlName="rol" multiple>
+      @for (grupo of grupos(); track grupo.valor) {
+        <mat-optgroup [label]="grupo.texto">
+          @for (tipo of grupo.tipos; track tipo.code) {
+            <mat-option [value]="tipo.code">{{ tipo.name }}</mat-option>
+          }
+        </mat-optgroup>
+      }
+      <mat-optgroup label="Permisos">
+        @for (permiso of permisos(); track permiso.code) {
+          <mat-option [value]="permiso.code">{{ permiso.name }}</mat-option>
+        }
+      </mat-optgroup>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Estado</mat-label>
+    <mat-select formControlName="estado">
+      <mat-option value="">Todos</mat-option>
+      @for (estado of estados; track estado.valor) {
+        <mat-option [value]="estado.valor">{{ estado.texto }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (hayFiltros()) {
+    <button matButton type="button" (click)="form.reset()">Quitar filtros</button>
   }
-</mat-form-field>
+</div>
 
 @if (error()) {
   <div class="error" role="alert">
     {{ error() }}
     <button matButton type="button" (click)="cargar()">Reintentar</button>
+  </div>
+}
+@if (errorRoles()) {
+  <div class="error" role="alert">
+    No se han podido cargar los roles. {{ errorRoles() }}
+    <button matButton type="button" (click)="cargarRoles()">Reintentar</button>
   </div>
 }
 @if (cargando()) {
@@ -53,6 +90,10 @@
       <ng-container matColumnDef="documento">
         <th mat-header-cell *matHeaderCellDef>Documento</th>
         <td mat-cell *matCellDef="let u">{{ u.dni }}</td>
+      </ng-container>
+      <ng-container matColumnDef="roles">
+        <th mat-header-cell *matHeaderCellDef>Roles</th>
+        <td mat-cell *matCellDef="let u" class="roles">{{ nombresRoles(u) }}</td>
       </ng-container>
       <ng-container matColumnDef="estado">
         <th mat-header-cell *matHeaderCellDef>Estado</th>
@@ -74,7 +115,9 @@
       <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
       <tr *matNoDataRow>
         <td class="vacio" [attr.colspan]="columnas.length">
-          {{ busqueda() ? 'Ningún usuario coincide con la búsqueda.' : 'Todavía no hay usuarios.' }}
+          {{
+            hayFiltros() ? 'Ningún usuario coincide con la búsqueda.' : 'Todavía no hay usuarios.'
+          }}
         </td>
       </tr>
     </table>

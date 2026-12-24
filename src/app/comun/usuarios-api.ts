@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { USUARIOS_URL } from './api.config';
 import {
   DatosUsuario,
+  Filtros,
   Grupo,
   NuevoUsuario,
   Pagina,
@@ -20,10 +21,14 @@ import {
 export class UsuariosApi {
   private readonly http = inject(HttpClient);
 
-  pagina(page: number, size: number, buscar = ''): Observable<Pagina<ResumenUsuario>> {
+  pagina(
+    page: number,
+    size: number,
+    { buscar, rol, estado }: Filtros,
+  ): Observable<Pagina<ResumenUsuario>> {
     return this.http
       .get<Respuesta<Pagina<ResumenUsuario>>>(`${USUARIOS_URL}/paginado`, {
-        params: buscar ? { page, size, buscar } : { page, size },
+        params: { page, size, ...(buscar && { buscar }), rol, ...(estado && { estado }) },
       })
       .pipe(map((respuesta) => respuesta.root));
   }

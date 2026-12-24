@@ -100,6 +100,7 @@ describe('Gestion de usuarios', () => {
               bloqueado: false,
               fechaAlta: '2026-12-01',
               fechaBaja: '2026-12-23',
+              roles: ['PSYCHO_ADMIN', 'PSYCHO_PROFESIONAL_MEDICINA'],
             },
           ],
           page: 0,
@@ -108,19 +109,68 @@ describe('Gestion de usuarios', () => {
           totalPages: 1,
         }),
       );
+      darTipos();
       await estable();
 
       const celdas = [...page().querySelectorAll('td')].map((c) =>
         c.textContent?.replace(/\s+/g, ' ').trim(),
       );
-      expect(celdas).toEqual(['Garcia, Ana', '12345678Z', 'Baja', '01/12/2026', '23/12/2026']);
+      expect(celdas).toEqual([
+        'Garcia, Ana',
+        '12345678Z',
+        'Administrador, Medicina',
+        'Baja',
+        '01/12/2026',
+        '23/12/2026',
+      ]);
       expect(page().querySelector('td a')?.getAttribute('href')).toBe('/usuarios/1');
       expect(page().textContent).toContain('1 – 1 de 1');
     });
 
-    it('busca al dejar de escribir y vuelve a la primera pagina', async () => {
-      const vacia = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+    const vacia = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 };
+    async function elegir(campo: string, ...nombres: string[]) {
+      page()
+        .querySelector<HTMLElement>(`[formControlName="${campo}"] .mat-mdc-select-trigger`)!
+        .click();
+      await estable();
+      const opciones = [...document.querySelectorAll<HTMLElement>('mat-option')];
+      const textos = opciones.map((o) => o.textContent?.trim());
+      for (const nombre of nombres) opciones[textos.indexOf(nombre)].click();
+      await estable();
+      return textos;
+    }
+
+    it('filtra por roles y por estado, y permite quitar los filtros', async () => {
       await harness.navigateByUrl('/usuarios');
+      backend.expectOne(URL_PAGINA).flush(ok(vacia));
+      darTipos();
+      await estable();
+      expect(boton('Quitar filtros')).toBeUndefined();
+
+      const opciones = await elegir('rol', 'Medicina', 'Administrador');
+      expect(opciones).toEqual(['Medicina', 'Paciente', 'Administrador', 'Sócrates']);
+      const conRoles = `${URL_PAGINA}&rol=PSYCHO_PROFESIONAL_MEDICINA&rol=PSYCHO_ADMIN`;
+      await vi.waitFor(() => backend.expectOne(conRoles).flush(ok(vacia)));
+      await elegir('estado', 'Bloqueado');
+      await vi.waitFor(() => backend.expectOne(`${conRoles}&estado=BLOQUEADO`).flush(ok(vacia)));
+      await estable();
+      expect(page().textContent).toContain('Ningún usuario coincide');
+
+      boton('Quitar filtros')!.click();
+      await vi.waitFor(() => backend.expectOne(URL_PAGINA).flush(ok(vacia)));
+    });
+
+    it('solo Socrates puede filtrar por Socrates', async () => {
+      await harness.navigateByUrl('/usuarios');
+      backend.expectOne(URL_PAGINA).flush(ok(vacia));
+      darTipos({ admin: true });
+      await estable();
+      expect(await elegir('rol')).toEqual(['Medicina', 'Paciente', 'Administrador']);
+    });
+
+    it('busca al dejar de escribir y vuelve a la primera pagina', async () => {
+      await harness.navigateByUrl('/usuarios');
+      darTipos();
       backend.expectOne(URL_PAGINA).flush(ok({ ...vacia, totalElements: 60, totalPages: 3 }));
       await estable();
       page().querySelector<HTMLButtonElement>('[aria-label="Página siguiente"]')!.click();
@@ -140,7 +190,14 @@ describe('Gestion de usuarios', () => {
 
     it('distingue a los usuarios bloqueados', async () => {
       await harness.navigateByUrl('/usuarios');
-      const fila = { nombre: 'Ana', apellido1: 'Garcia', fechaAlta: '2026-12-01', fechaBaja: '' };
+      darTipos();
+      const fila = {
+        nombre: 'Ana',
+        apellido1: 'Garcia',
+        fechaAlta: '2026-12-01',
+        fechaBaja: '',
+        roles: [],
+      };
       backend.expectOne(URL_PAGINA).flush(
         ok({
           content: [
@@ -160,6 +217,7 @@ describe('Gestion de usuarios', () => {
 
     it('explica el error y permite reintentar', async () => {
       await harness.navigateByUrl('/usuarios');
+      darTipos();
       backend.expectOne(URL_PAGINA).flush(null, { status: 403, statusText: 'Forbidden' });
       await estable();
       expect(page().querySelector('[role="alert"]')?.textContent).toContain('No tienes permiso');

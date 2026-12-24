@@ -13,6 +13,14 @@ export interface TipoUsuario {
   name: string;
 }
 
+/** Los que tienen algun tipo, para agruparlos en un desplegable. */
+export function agruparTipos(tipos: TipoUsuario[]) {
+  return GRUPOS.map((grupo) => ({
+    ...grupo,
+    tipos: tipos.filter((tipo) => tipo.group === grupo.valor),
+  })).filter((grupo) => grupo.tipos.length);
+}
+
 export interface RolesUsuario {
   /** Codigos de los tipos. Pueden ser de los dos grupos. */
   types: string[];
@@ -65,6 +73,17 @@ export interface ResumenUsuario {
   fechaAlta: string;
   /** En blanco si no esta de baja. */
   fechaBaja: string;
+  /** Codigos de los tipos y de los permisos. */
+  roles: string[];
+}
+
+export type Estado = 'ALTA' | 'BLOQUEADO' | 'BAJA';
+
+export interface Filtros {
+  buscar: string;
+  /** Basta con tener uno de ellos. */
+  rol: string[];
+  estado: Estado | '';
 }
 
 export interface DatosUsuario {

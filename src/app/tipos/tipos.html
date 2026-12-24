@@ -15,22 +15,24 @@
   <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
 }
 
-<form [formGroup]="form" (ngSubmit)="crear()" novalidate>
-  <mat-form-field>
-    <mat-label>Grupo</mat-label>
-    <mat-select formControlName="group">
-      @for (grupo of opciones; track grupo.valor) {
-        <mat-option [value]="grupo.valor">{{ grupo.texto }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field>
-    <mat-label>Nombre del tipo</mat-label>
-    <input matInput formControlName="name" maxlength="50" autocomplete="off" required />
-    <mat-error>El nombre es obligatorio</mat-error>
-  </mat-form-field>
-  <button matButton="filled" type="submit" [disabled]="ocupado()">Añadir tipo</button>
-</form>
+@if (permisos()?.admin) {
+  <form [formGroup]="form" (ngSubmit)="crear()" novalidate>
+    <mat-form-field>
+      <mat-label>Grupo</mat-label>
+      <mat-select formControlName="group">
+        @for (grupo of opciones; track grupo.valor) {
+          <mat-option [value]="grupo.valor">{{ grupo.texto }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Nombre del tipo</mat-label>
+      <input matInput formControlName="name" maxlength="50" autocomplete="off" required />
+      <mat-error>El nombre es obligatorio</mat-error>
+    </mat-form-field>
+    <button matButton="filled" type="submit" [disabled]="ocupado()">Añadir tipo</button>
+  </form>
+}
 
 <div class="grupos">
   @for (grupo of grupos(); track grupo.valor) {

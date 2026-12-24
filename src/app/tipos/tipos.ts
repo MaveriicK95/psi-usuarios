@@ -8,7 +8,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { obligatorio } from '../comun/formularios';
-import { GRUPOS, Grupo, TipoUsuario } from '../comun/modelo';
+import { GRUPOS, Grupo, Permisos, TipoUsuario } from '../comun/modelo';
+import { forkJoin } from 'rxjs';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
 
 @Component({
@@ -30,6 +31,8 @@ export class Tipos {
   private readonly avisos = inject(MatSnackBar);
   private readonly directiva = viewChild.required(FormGroupDirective);
   private readonly tipos = signal<TipoUsuario[] | undefined>(undefined);
+  /** Los demas profesionales solo los consultan. */
+  protected readonly permisos = signal<Permisos | undefined>(undefined);
 
   protected readonly opciones = GRUPOS;
   protected readonly ocupado = signal(false);
@@ -52,9 +55,10 @@ export class Tipos {
   protected cargar(): void {
     this.ocupado.set(true);
     this.error.set('');
-    this.api.tipos().subscribe({
-      next: (tipos) => {
+    forkJoin([this.api.tipos(), this.api.permisos()]).subscribe({
+      next: ([tipos, permisos]) => {
         this.tipos.set(tipos);
+        this.permisos.set(permisos);
         this.ocupado.set(false);
       },
       error: (error) => this.fallo(error),

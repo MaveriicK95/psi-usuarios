@@ -7,6 +7,7 @@ import {
   Grupo,
   NuevoUsuario,
   Pagina,
+  Permisos,
   Respuesta,
   ResumenUsuario,
   RolesUsuario,
@@ -54,6 +55,12 @@ export class UsuariosApi {
     return this.http.put(this.url(id, 'roles'), roles);
   }
 
+  permisos(): Observable<Permisos> {
+    return this.http
+      .get<Respuesta<Permisos>>(`${USUARIOS_URL}/permisos`)
+      .pipe(map((respuesta) => respuesta.root));
+  }
+
   tipos(): Observable<TipoUsuario[]> {
     return this.http
       .get<Respuesta<TipoUsuario[]>>(`${USUARIOS_URL}/tipos`)
@@ -87,8 +94,8 @@ export function mensajeDeError(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) return 'No se puede conectar con el servicio de usuarios.';
     if (error.status === 401) return 'La sesión no es válida. Vuelve a entrar.';
-    if (error.status === 403) return 'No tienes permiso para gestionar usuarios.';
     if (error.error?.message) return error.error.message;
+    if (error.status === 403) return 'No tienes permiso para gestionar usuarios.';
   }
   return 'Ha ocurrido un error inesperado.';
 }

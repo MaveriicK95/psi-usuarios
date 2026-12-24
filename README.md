@@ -1,6 +1,6 @@
 # psi-usuarios
 
-Microfrontend de gestion de usuarios. Lo carga `psi` en la ruta `/usuarios`, solo para administradores.
+Microfrontend de gestion de usuarios. Lo carga `psi` en la ruta `/usuarios`, solo para profesionales.
 
 ## Arrancar
 

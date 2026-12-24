@@ -11,7 +11,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, filter, switchMap } from 'rxjs';
 import { Confirmar, Pregunta } from '../comun/confirmar';
 import { Datos } from '../comun/datos';
-import { contrasenaSegura, crearDatosForm, crearRolesForm, leerDatos } from '../comun/formularios';
+import {
+  contrasenaSegura,
+  crearDatosForm,
+  crearRolesForm,
+  leerDatos,
+  leerRoles,
+} from '../comun/formularios';
 import { Usuario } from '../comun/modelo';
 import { Roles } from '../comun/roles';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
@@ -83,7 +89,7 @@ export class Ficha {
       this.roles.markAllAsTouched();
       return;
     }
-    this.ejecutar(this.api.cambiarRoles(this.id, this.roles.getRawValue()), 'Roles cambiados');
+    this.ejecutar(this.api.cambiarRoles(this.id, leerRoles(this.roles)), 'Roles cambiados');
   }
 
   protected cambiarContrasena(): void {
@@ -157,7 +163,11 @@ export class Ficha {
 
   private mostrar(usuario: Usuario): void {
     this.datos.reset({ ...usuario, secondLastName: usuario.secondLastName ?? '' });
-    this.roles.reset({ types: usuario.types ?? [], admin: usuario.admin ?? false });
+    this.roles.reset({
+      types: usuario.types ?? [],
+      admin: usuario.admin ?? false,
+      socrates: usuario.socrates ?? false,
+    });
     this.contrasena.reset();
     if (usuario.deletedOn) this.datos.disable();
     else this.datos.enable();

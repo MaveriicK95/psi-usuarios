@@ -16,8 +16,18 @@ export interface TipoUsuario {
 export interface RolesUsuario {
   /** Codigos de los tipos. Pueden ser de los dos grupos. */
   types: string[];
-  /** Puede gestionar usuarios. Solo para profesionales. */
+  /** Solo para profesionales. */
   admin: boolean;
+  /** Solo lo ve y lo envia quien tambien es Socrates. */
+  socrates?: boolean;
+}
+
+/** Lo que puede hacer quien ha iniciado sesion. */
+export interface Permisos {
+  /** Puede crear tipos y cambiar a otros administradores. */
+  admin: boolean;
+  /** Puede dar y quitar los permisos de administrador y de Socrates. */
+  socrates?: boolean;
 }
 
 export const TIPOS_DOCUMENTO: { valor: TipoDocumento; texto: string }[] = [
@@ -72,6 +82,7 @@ export interface NuevoUsuario extends DatosUsuario {
   username: string;
   password: string;
   types: string[];
+  socrates?: boolean;
 }
 
 export interface Usuario extends DatosUsuario {
@@ -81,6 +92,8 @@ export interface Usuario extends DatosUsuario {
   enabled?: boolean;
   types?: string[];
   admin?: boolean;
+  /** Solo lo recibe quien tambien es Socrates. */
+  socrates?: boolean;
   /** Solo en los usuarios de baja. */
   deletedOn?: string;
 }

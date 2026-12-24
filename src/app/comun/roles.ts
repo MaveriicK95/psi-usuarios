@@ -5,10 +5,11 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { RolesForm } from './formularios';
-import { GRUPOS, TipoUsuario } from './modelo';
+import { GRUPOS, Permisos, TipoUsuario } from './modelo';
+import { forkJoin } from 'rxjs';
 import { UsuariosApi, mensajeDeError } from './usuarios-api';
 
-/** Tipos de profesional y de cliente, y permiso de administrador. Comun al alta y a la ficha. */
+/** Tipos de profesional y de cliente, y permisos que solo puede dar Socrates. Comun al alta y a la ficha. */
 @Component({
   selector: 'usr-roles',
   imports: [
@@ -34,14 +35,22 @@ import { UsuariosApi, mensajeDeError } from './usuarios-api';
         <mat-hint>Puede ser profesional y cliente a la vez</mat-hint>
         <mat-error>Elige al menos un tipo</mat-error>
       </mat-form-field>
-      <mat-checkbox formControlName="admin">Administrador: puede gestionar usuarios</mat-checkbox>
+      @if (permisos()?.socrates || form().controls.admin.value) {
+        <mat-checkbox formControlName="admin">Administrador</mat-checkbox>
+      }
+      @if (permisos()?.socrates) {
+        <mat-checkbox formControlName="socrates">Sócrates</mat-checkbox>
+      }
     </div>
-    @if (form().hasError('adminNoProfesional')) {
-      <p class="aviso" role="alert">Solo un profesional puede ser administrador.</p>
+    @if (form().hasError('noProfesional')) {
+      <p class="aviso" role="alert">
+        Solo un profesional puede ser
+        {{ form().controls.admin.value ? 'administrador' : 'Sócrates' }}.
+      </p>
     }
     @if (error()) {
       <p class="aviso" role="alert">
-        No se han podido cargar los tipos. {{ error() }}
+        No se han podido cargar los roles. {{ error() }}
         <button matButton type="button" (click)="cargar()">Reintentar</button>
       </p>
     }
@@ -69,6 +78,7 @@ import { UsuariosApi, mensajeDeError } from './usuarios-api';
 export class Roles {
   private readonly api = inject(UsuariosApi);
   private readonly tipos = signal<TipoUsuario[]>([]);
+  protected readonly permisos = signal<Permisos | undefined>(undefined);
 
   readonly form = input.required<RolesForm>();
   protected readonly error = signal('');
@@ -85,8 +95,15 @@ export class Roles {
 
   protected cargar(): void {
     this.error.set('');
-    this.api.tipos().subscribe({
-      next: (tipos) => this.tipos.set(tipos),
+    forkJoin([this.api.tipos(), this.api.permisos()]).subscribe({
+      next: ([tipos, permisos]) => {
+        if (permisos.socrates) {
+          this.form().controls.admin.enable();
+          this.form().controls.socrates.enable();
+        }
+        this.tipos.set(tipos);
+        this.permisos.set(permisos);
+      },
       error: (error) => this.error.set(mensajeDeError(error)),
     });
   }

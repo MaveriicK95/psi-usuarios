@@ -11,6 +11,7 @@ import {
   crearDatosForm,
   crearRolesForm,
   leerDatos,
+  leerRoles,
   obligatorio,
 } from '../comun/formularios';
 import { Roles } from '../comun/roles';
@@ -54,7 +55,8 @@ export class Alta {
       this.form.markAllAsTouched();
       return;
     }
-    const { username, password, roles } = this.form.getRawValue();
+    const { username, password } = this.form.getRawValue();
+    const { admin, ...roles } = leerRoles(this.form.controls.roles);
     this.guardando.set(true);
     this.error.set('');
     this.api
@@ -62,10 +64,10 @@ export class Alta {
         {
           username: username.trim(),
           password,
-          types: roles.types,
+          ...roles,
           ...leerDatos(this.form.controls.datos),
         },
-        roles.admin,
+        admin,
       )
       .subscribe({
         next: (usuario) => {

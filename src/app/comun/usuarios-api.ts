@@ -16,6 +16,9 @@ import {
   Usuario,
 } from './modelo';
 
+/** En lugar de un id, quien ha iniciado sesion. Es lo unico que puede usar quien no gestiona usuarios. */
+export const USUARIO_PROPIO = 'yo';
+
 /** El token lo anade psi, que es quien tiene la sesion. */
 @Injectable({ providedIn: 'root' })
 export class UsuariosApi {
@@ -46,6 +49,20 @@ export class UsuariosApi {
 
   modificar(id: string, datos: DatosUsuario): Observable<unknown> {
     return this.http.put(this.url(id), datos);
+  }
+
+  imagen(id: string): Observable<Blob> {
+    return this.http.get(this.url(id, 'imagen'), { responseType: 'blob' });
+  }
+
+  cambiarImagen(id: string, imagen: Blob): Observable<unknown> {
+    const datos = new FormData();
+    datos.append('imagen', imagen, 'imagen.jpg');
+    return this.http.put(this.url(id, 'imagen'), datos);
+  }
+
+  borrarImagen(id: string): Observable<unknown> {
+    return this.http.delete(this.url(id, 'imagen'));
   }
 
   bloquear(id: string): Observable<unknown> {

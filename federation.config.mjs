@@ -8,6 +8,7 @@ export default withNativeFederation({
 
   exposes: {
     './routes': './src/app/usuarios.routes.ts',
+    './perfil': './src/app/perfil/perfil.routes.ts',
   },
 
   //shareScope: autoShareScope({level: 'minor'}),

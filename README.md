@@ -1,6 +1,7 @@
 # psi-usuarios
 
-Microfrontend de gestion de usuarios. Lo carga `psi` en la ruta `/usuarios`, solo para profesionales.
+Microfrontend de usuarios. `psi` carga la gestion en `/usuarios`, solo para profesionales de administracion o
+medicina, administradores y superusuarios, y el perfil propio en `/perfil`, para todos.
 
 ## Arrancar
 
@@ -20,6 +21,7 @@ y el token los pone `psi`. Abierto suelto muestra las pantallas, pero las llamad
 ## Que expone
 
 `./routes` (`src/app/usuarios.routes.ts`): listado, alta (`nuevo`) y ficha (`:id`).
+`./perfil` (`src/app/perfil/perfil.routes.ts`): datos e imagen de quien ha iniciado sesion.
 La direccion del microservicio esta en `src/app/comun/api.config.ts`.
 
 Las versiones de Angular y Angular Material tienen que coincidir con las de `psi`, porque se comparten.

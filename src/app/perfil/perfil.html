@@ -1,0 +1,26 @@
+<div class="cabecera">
+  <h1>Mi perfil</h1>
+</div>
+
+@if (error()) {
+  <div class="error" role="alert">
+    {{ error() }}
+    @if (!usuario()) {
+      <button matButton type="button" (click)="cargar()">Reintentar</button>
+    }
+  </div>
+}
+@if (ocupado()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
+}
+
+@if (usuario(); as u) {
+  <section>
+    <h2>{{ u.username }}</h2>
+    <usr-imagen [id]="id" [hayImagen]="!!u.hasImage" />
+    <form [formGroup]="datos" (ngSubmit)="guardar()" novalidate>
+      <usr-datos [form]="datos" />
+      <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar cambios</button>
+    </form>
+  </section>
+}

@@ -113,6 +113,7 @@ export interface Usuario extends DatosUsuario {
   admin?: boolean;
   /** Solo lo recibe quien tambien es Socrates. */
   socrates?: boolean;
+  hasImage?: boolean;
   /** Solo en los usuarios de baja. */
   deletedOn?: string;
 }

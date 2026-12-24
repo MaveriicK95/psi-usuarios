@@ -18,6 +18,7 @@ import {
   leerDatos,
   leerRoles,
 } from '../comun/formularios';
+import { Imagen } from '../comun/imagen';
 import { Usuario } from '../comun/modelo';
 import { Roles } from '../comun/roles';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
@@ -26,6 +27,7 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
   selector: 'usr-ficha',
   imports: [
     Datos,
+    Imagen,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

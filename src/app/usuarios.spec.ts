@@ -6,6 +6,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { USUARIOS_URL } from './comun/api.config';
 import { contrasenaSegura, crearRolesForm } from './comun/formularios';
 import { Permisos, TipoUsuario, Usuario } from './comun/modelo';
+import { REDUCIR_IMAGEN } from './comun/reducir-imagen';
+import { routes as rutasPerfil } from './perfil/perfil.routes';
 import { routes } from './usuarios.routes';
 import { FormControl } from '@angular/forms';
 
@@ -31,13 +33,22 @@ const TIPOS: TipoUsuario[] = [
 describe('Gestion de usuarios', () => {
   let backend: HttpTestingController;
   let harness: RouterTestingHarness;
+  const JPG = new Blob(['jpg'], { type: 'image/jpeg' });
+  const reducir = vi.fn();
 
   beforeEach(async () => {
+    reducir.mockReset().mockResolvedValue(JPG);
+    URL.createObjectURL = vi.fn(() => 'blob:imagen');
+    URL.revokeObjectURL = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'usuarios', children: routes }]),
+        provideRouter([
+          { path: 'usuarios', children: routes },
+          { path: 'perfil', children: rutasPerfil },
+        ]),
+        { provide: REDUCIR_IMAGEN, useValue: reducir },
       ],
     });
     backend = TestBed.inject(HttpTestingController);
@@ -418,6 +429,81 @@ describe('Gestion de usuarios', () => {
         page().querySelector<HTMLInputElement>('[formControlName="firstName"]')!.disabled,
       ).toBe(true);
     });
+  });
+
+  describe('perfil', () => {
+    const YO = `${USUARIOS_URL}/yo`;
+    const imagen = () => page().querySelector('usr-imagen img');
+    async function abrirPerfil(usuario: Usuario) {
+      await harness.navigateByUrl('/perfil');
+      backend.expectOne(YO).flush(ok(usuario));
+      await estable();
+    }
+    function elegirArchivo() {
+      const campo = page().querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(campo, 'files', { value: [new File(['x'], 'foto.png')] });
+      campo.dispatchEvent(new Event('change'));
+    }
+
+    it('cada uno ve y cambia sus datos, pero no sus roles', async () => {
+      await abrirPerfil(ANA);
+      expect(page().querySelector('usr-roles')).toBeNull();
+      escribir('firstName', 'Eva');
+      boton('Guardar cambios')!.click();
+      const cambio = backend.expectOne(YO);
+      expect(cambio.request.method).toBe('PUT');
+      expect(cambio.request.body.firstName).toBe('Eva');
+      expect(cambio.request.body).not.toHaveProperty('types');
+      cambio.flush(ok(null));
+      backend.expectOne(YO).flush(ok({ ...ANA, firstName: 'Eva' }));
+    });
+
+    it('sube la imagen ya reducida y permite borrarla', async () => {
+      await abrirPerfil({ ...ANA, hasImage: false });
+      expect(imagen()).toBeNull();
+      expect(boton('Borrar imagen')).toBeUndefined();
+
+      elegirArchivo();
+      await vi.waitFor(() => {
+        const subida = backend.expectOne(`${YO}/imagen`);
+        expect(subida.request.method).toBe('PUT');
+        expect(subida.request.body.get('imagen').type).toBe('image/jpeg');
+        subida.flush(ok(null));
+      });
+      await estable();
+      expect(imagen()?.getAttribute('src')).toBe('blob:imagen');
+      expect(boton('Cambiar imagen')).toBeDefined();
+
+      boton('Borrar imagen')!.click();
+      await estable();
+      boton('Borrar', document.querySelector('mat-dialog-container')!)!.click();
+      await vi.waitFor(() => {
+        const borrado = backend.expectOne(`${YO}/imagen`);
+        expect(borrado.request.method).toBe('DELETE');
+        borrado.flush(ok(null));
+      });
+      await estable();
+      expect(imagen()).toBeNull();
+    });
+
+    it('avisa si el archivo no es una imagen', async () => {
+      await abrirPerfil(ANA);
+      reducir.mockRejectedValue(new Error('no es una imagen'));
+      elegirArchivo();
+      await vi.waitFor(async () => {
+        await estable();
+        expect(page().querySelector('[role="alert"]')?.textContent).toContain('JPG, PNG o WebP');
+      });
+      expect(boton('Subir imagen')!.disabled).toBe(false);
+    });
+  });
+
+  it('la ficha muestra la imagen, y si esta de baja no se puede cambiar', async () => {
+    await abrirFicha({ ...ANA, hasImage: true, deletedOn: '2026-12-23T10:00:00Z' });
+    backend.expectOne(`${USUARIOS_URL}/1/imagen`).flush(JPG);
+    await estable();
+    expect(page().querySelector('usr-imagen img')).not.toBeNull();
+    expect(boton('Cambiar imagen')).toBeUndefined();
   });
 
   describe('tipos', () => {

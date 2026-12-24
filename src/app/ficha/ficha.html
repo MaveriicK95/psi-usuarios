@@ -18,6 +18,7 @@
 @if (usuario(); as u) {
   <section>
     <h2>Datos personales</h2>
+    <usr-imagen [id]="u.id" [hayImagen]="!!u.hasImage" [editable]="!u.deletedOn" />
     <form [formGroup]="datos" (ngSubmit)="guardar()" novalidate>
       <usr-datos [form]="datos" />
       @if (!u.deletedOn) {

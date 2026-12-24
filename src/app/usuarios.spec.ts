@@ -118,11 +118,14 @@ describe('Gestion de usuarios', () => {
       expect(celdas).toEqual([
         'Garcia, Ana',
         '12345678Z',
-        'Administrador, Medicina',
+        'Administrador Medicina',
         'Baja',
         '01/12/2026',
         '23/12/2026',
       ]);
+      const colores = [...page().querySelectorAll('td.roles .etiqueta')].map((e) => e.classList);
+      expect(colores[0]).toContain('admin');
+      expect(colores[1]).toContain('profesional');
       expect(page().querySelector('td a')?.getAttribute('href')).toBe('/usuarios/1');
       expect(page().textContent).toContain('1 – 1 de 1');
     });
@@ -213,6 +216,7 @@ describe('Gestion de usuarios', () => {
       await estable();
       const estados = [...page().querySelectorAll('.estado')].map((e) => e.textContent);
       expect(estados).toEqual(['Bloqueado', 'Alta']);
+      expect(page().querySelector('td.roles')?.textContent?.trim()).toBe('Sin rol');
     });
 
     it('explica el error y permite reintentar', async () => {

@@ -102,8 +102,13 @@ export class Listado {
     return `${apellidos}, ${usuario.nombre}`;
   }
 
-  protected nombresRoles(usuario: ResumenUsuario): string {
-    return usuario.roles.map((rol) => this.nombres().get(rol) ?? rol).join(', ') || 'Sin rol';
+  /** El color depende del grupo, no del tipo, porque se pueden crear tipos nuevos. */
+  protected roles(usuario: ResumenUsuario): { code: string; name: string; clase: string }[] {
+    return usuario.roles.map((code) => ({
+      code,
+      name: this.nombres().get(code) ?? code,
+      clase: code.split('_')[1].toLowerCase(),
+    }));
   }
 
   protected estado(usuario: ResumenUsuario): string {

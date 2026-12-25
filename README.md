@@ -5,7 +5,7 @@ medicina, administradores y superusuarios, y el perfil propio en `/perfil`, para
 
 ## Arrancar
 
-Necesita Node.js 26, los microservicios `security` (1001) y `users` (1002), y `psi` (4200).
+Necesita Node.js 26, los microservicios `security` (1001), `users` (1002) e `historias` (1003), y `psi` (4200).
 
 ```
 npm install
@@ -22,7 +22,8 @@ y el token los pone `psi`. Abierto suelto muestra las pantallas, pero las llamad
 
 `./routes` (`src/app/usuarios.routes.ts`): listado, alta (`nuevo`) y ficha (`:id`).
 `./roles` (`src/app/roles/roles.routes.ts`): roles que se pueden dar a los usuarios.
+`./pacientes` (`src/app/pacientes/pacientes.routes.ts`): pacientes, su terapeuta y su historia.
 `./perfil` (`src/app/perfil/perfil.routes.ts`): datos e imagen de quien ha iniciado sesion.
-La direccion del microservicio esta en `src/app/comun/api.config.ts`.
+Las direcciones de los microservicios estan en `src/app/comun/api.config.ts`.
 
 Las versiones de Angular y Angular Material tienen que coincidir con las de `psi`, porque se comparten.

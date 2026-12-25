@@ -33,16 +33,19 @@ export interface RolesUsuario {
   types: string[];
   /** Solo para profesionales. */
   admin: boolean;
-  /** Solo lo ve y lo envia quien tambien es Socrates. */
+  /** Este y el siguiente solo los ve y los envia un superusuario. */
   socrates?: boolean;
+  nietzsche?: boolean;
 }
 
 /** Lo que puede hacer quien ha iniciado sesion. */
 export interface Permisos {
   /** Puede crear y cambiar roles y cambiar a otros administradores. */
   admin: boolean;
-  /** Puede dar y quitar los permisos de administrador y de Socrates. */
-  socrates?: boolean;
+  /** Es Socrates o Nietzsche: puede dar y quitar los permisos. */
+  superuser?: boolean;
+  /** Ve todos los pacientes y les asigna terapeuta. */
+  nietzsche?: boolean;
 }
 
 export const TIPOS_DOCUMENTO: { valor: TipoDocumento; texto: string }[] = [
@@ -109,6 +112,12 @@ export interface NuevoUsuario extends DatosUsuario {
   password: string;
   types: string[];
   socrates?: boolean;
+  nietzsche?: boolean;
+}
+
+export interface Terapeuta {
+  id: string;
+  nombre: string;
 }
 
 export interface Usuario extends DatosUsuario {
@@ -118,8 +127,11 @@ export interface Usuario extends DatosUsuario {
   enabled?: boolean;
   types?: string[];
   admin?: boolean;
-  /** Solo lo recibe quien tambien es Socrates. */
+  /** Este y el siguiente solo los recibe un superusuario. */
   socrates?: boolean;
+  nietzsche?: boolean;
+  /** Si es un paciente que ya lo tiene. */
+  terapeuta?: Terapeuta;
   hasImage?: boolean;
   /** Solo en los usuarios de baja. */
   deletedOn?: string;

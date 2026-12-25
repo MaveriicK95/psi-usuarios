@@ -9,7 +9,7 @@ import { Permisos, TipoUsuario, agruparTipos } from './modelo';
 import { forkJoin } from 'rxjs';
 import { UsuariosApi, mensajeDeError } from './usuarios-api';
 
-/** Tipos de profesional y de cliente, y permisos que solo puede dar Socrates. Comun al alta y a la ficha. */
+/** Tipos de profesional y de cliente, y permisos que solo puede dar un superusuario. Comun al alta y a la ficha. */
 @Component({
   selector: 'usr-roles',
   imports: [
@@ -37,17 +37,18 @@ import { UsuariosApi, mensajeDeError } from './usuarios-api';
         <mat-hint>Puede ser profesional y cliente a la vez</mat-hint>
         <mat-error>Elige al menos un rol</mat-error>
       </mat-form-field>
-      @if (permisos()?.socrates || form().controls.admin.value) {
+      @if (permisos()?.superuser || form().controls.admin.value) {
         <mat-checkbox formControlName="admin">Administrador</mat-checkbox>
       }
-      @if (permisos()?.socrates) {
+      @if (permisos()?.superuser) {
         <mat-checkbox formControlName="socrates">Sócrates</mat-checkbox>
+        <mat-checkbox formControlName="nietzsche">Nietzsche</mat-checkbox>
       }
     </div>
     @if (form().hasError('noProfesional')) {
       <p class="aviso" role="alert">
-        Solo un profesional puede ser
-        {{ form().controls.admin.value ? 'administrador' : 'Sócrates' }}.
+        Solo un profesional puede
+        {{ form().controls.admin.value ? 'ser administrador' : 'tener ese permiso' }}.
       </p>
     }
     @if (error()) {
@@ -98,9 +99,10 @@ export class Roles {
     this.error.set('');
     forkJoin([this.api.tipos(), this.api.permisos()]).subscribe({
       next: ([tipos, permisos]) => {
-        if (permisos.socrates) {
+        if (permisos.superuser) {
           this.form().controls.admin.enable();
           this.form().controls.socrates.enable();
+          this.form().controls.nietzsche.enable();
         }
         this.tipos.set(tipos);
         this.permisos.set(permisos);

@@ -9,6 +9,7 @@ export default withNativeFederation({
   exposes: {
     './routes': './src/app/usuarios.routes.ts',
     './roles': './src/app/roles/roles.routes.ts',
+    './pacientes': './src/app/pacientes/pacientes.routes.ts',
     './perfil': './src/app/perfil/perfil.routes.ts',
   },
 

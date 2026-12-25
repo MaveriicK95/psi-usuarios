@@ -126,10 +126,10 @@ export class UsuariosApi {
 /** El microservicio ya explica el motivo en `message`. */
 export function mensajeDeError(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) return 'No se puede conectar con el servicio de usuarios.';
+    if (error.status === 0) return 'No se puede conectar con el servicio.';
     if (error.status === 401) return 'La sesión no es válida. Vuelve a entrar.';
     if (error.error?.message) return error.error.message;
-    if (error.status === 403) return 'No tienes permiso para gestionar usuarios.';
+    if (error.status === 403) return 'No tienes permiso para hacer esto.';
   }
   return 'Ha ocurrido un error inesperado.';
 }

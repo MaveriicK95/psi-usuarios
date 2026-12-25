@@ -1,0 +1,45 @@
+section {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+}
+
+.terapeuta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 24px;
+}
+
+.cabecera h2,
+h3 {
+  margin: 0;
+}
+
+h3 {
+  font: var(--mat-sys-title-medium);
+}
+
+.texto {
+  margin: 0;
+  // Conserva los saltos de linea, y una palabra larguisima no ensancha la pagina.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.autor {
+  margin: 12px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.ancho {
+  width: 100%;
+}
+
+.acciones {
+  margin-top: 0;
+}

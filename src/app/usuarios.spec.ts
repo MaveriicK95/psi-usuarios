@@ -69,7 +69,7 @@ describe('Gestion de usuarios', () => {
     input.dispatchEvent(new Event('input'));
   };
   const estable = () => harness.fixture.whenStable();
-  const darTipos = (permisos: Permisos = { admin: true, socrates: true }) => {
+  const darTipos = (permisos: Permisos = { admin: true, superuser: true }) => {
     backend.expectOne(`${USUARIOS_URL}/tipos`).flush(ok(TIPOS));
     backend.expectOne(`${USUARIOS_URL}/permisos`).flush(ok(permisos));
   };
@@ -164,7 +164,7 @@ describe('Gestion de usuarios', () => {
       expect(boton('Quitar filtros')).toBeUndefined();
 
       const opciones = await elegir('rol', 'Medicina', 'Administrador');
-      expect(opciones).toEqual(['Medicina', 'Paciente', 'Administrador', 'Sócrates']);
+      expect(opciones).toEqual(['Medicina', 'Paciente', 'Administrador', 'Sócrates', 'Nietzsche']);
       const conRoles = `${URL_PAGINA}&rol=PSYCHO_PROFESIONAL_MEDICINA&rol=PSYCHO_ADMIN`;
       await vi.waitFor(() => backend.expectOne(conRoles).flush(ok(vacia)));
       await elegir('estado', 'Bloqueado');
@@ -277,6 +277,7 @@ describe('Gestion de usuarios', () => {
         password: 'Clave-Segura-2026',
         types: ['PSYCHO_PROFESIONAL_MEDICINA', 'PSYCHO_CLIENTE_PACIENTE'],
         socrates: false,
+        nietzsche: false,
         email: 'ana@example.com',
         firstName: 'Ana',
         lastName: 'Garcia',
@@ -371,13 +372,14 @@ describe('Gestion de usuarios', () => {
 
     it('solo Socrates ve y cambia los permisos', async () => {
       await abrirFicha({ ...ANA, types: ['PSYCHO_PROFESIONAL_MEDICINA'], socrates: true });
-      expect(casillas()).toEqual(['Administrador', 'Sócrates']);
+      expect(casillas()).toEqual(['Administrador', 'Sócrates', 'Nietzsche']);
       boton('Cambiar roles')!.click();
       const cambio = backend.expectOne(`${USUARIOS_URL}/1/roles`);
       expect(cambio.request.body).toEqual({
         types: ['PSYCHO_PROFESIONAL_MEDICINA'],
         admin: false,
         socrates: true,
+        nietzsche: false,
       });
     });
 
@@ -385,6 +387,7 @@ describe('Gestion de usuarios', () => {
       await abrirFicha(ANA, { admin: true });
       expect(casillas()).toEqual([]);
       expect(page().textContent).not.toContain('Sócrates');
+      expect(page().textContent).not.toContain('Nietzsche');
       boton('Cambiar roles')!.click();
       const cambio = backend.expectOne(`${USUARIOS_URL}/1/roles`);
       expect(cambio.request.body).toEqual({ types: ['PSYCHO_CLIENTE_PACIENTE'], admin: false });
@@ -642,7 +645,7 @@ describe('Gestion de usuarios', () => {
   it('solo los profesionales pueden ser administradores', () => {
     const valido = (types: string[], admin: boolean, socrates = false) => {
       const form = crearRolesForm();
-      form.setValue({ types, admin, socrates });
+      form.setValue({ types, admin, socrates, nietzsche: false });
       return form.valid;
     };
     expect(valido(['PSYCHO_PROFESIONAL_MEDICINA', 'PSYCHO_CLIENTE_PACIENTE'], true)).toBe(true);

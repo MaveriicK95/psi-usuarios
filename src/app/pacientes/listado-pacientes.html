@@ -1,0 +1,73 @@
+<div class="cabecera">
+  <h1>{{ nietzsche() ? 'Pacientes' : 'Mis pacientes' }}</h1>
+</div>
+
+<div class="filtros" [formGroup]="form">
+  <mat-form-field class="buscador" subscriptSizing="dynamic">
+    <mat-label>Nombre, apellidos o documento</mat-label>
+    <input
+      matInput
+      type="text"
+      role="searchbox"
+      formControlName="buscar"
+      maxlength="100"
+      autocomplete="off"
+    />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+  @if (nietzsche()) {
+    <mat-checkbox formControlName="sinTerapeuta">Solo sin terapeuta</mat-checkbox>
+  }
+</div>
+
+@if (error()) {
+  <div class="error" role="alert">
+    {{ error() }}
+    <button matButton type="button" (click)="cargar()">Reintentar</button>
+  </div>
+}
+@if (cargando()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando pacientes" />
+}
+
+@if (pagina(); as p) {
+  <div class="tabla">
+    <table mat-table [dataSource]="p.content">
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let u">
+          <a [routerLink]="u.id">{{ nombreCompleto(u) }}</a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="documento">
+        <th mat-header-cell *matHeaderCellDef>Documento</th>
+        <td mat-cell *matCellDef="let u">{{ u.dni }}</td>
+      </ng-container>
+      <ng-container matColumnDef="terapeuta">
+        <th mat-header-cell *matHeaderCellDef>Terapeuta</th>
+        <td mat-cell *matCellDef="let u">
+          @if (u.terapeuta) {
+            {{ u.terapeuta.nombre }}
+          } @else {
+            <span class="etiqueta bloqueado">Sin asignar</span>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columnas()"></tr>
+      <tr mat-row *matRowDef="let fila; columns: columnas()"></tr>
+      <tr *matNoDataRow>
+        <td class="vacio" [attr.colspan]="columnas().length">
+          {{ hayFiltros() ? 'Ningún paciente coincide.' : 'Todavía no tienes pacientes.' }}
+        </td>
+      </tr>
+    </table>
+  </div>
+  <mat-paginator
+    [length]="p.totalElements"
+    [pageIndex]="p.page"
+    [pageSize]="p.size"
+    [pageSizeOptions]="[10, 20, 50, 100]"
+    showFirstLastButtons
+    (page)="cambiarPagina($event)"
+  />
+}

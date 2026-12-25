@@ -169,6 +169,7 @@ export class Ficha {
       types: usuario.types ?? [],
       admin: usuario.admin ?? false,
       socrates: usuario.socrates ?? false,
+      nietzsche: usuario.nietzsche ?? false,
     });
     this.contrasena.reset();
     if (usuario.deletedOn) this.datos.disable();

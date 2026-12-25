@@ -53,6 +53,14 @@
     </div>
   </section>
 
+  @if (u.terapeuta || u.types?.includes('PSYCHO_CLIENTE_PACIENTE')) {
+    <section>
+      <h2>
+        Terapeuta: <span class="estado">{{ u.terapeuta?.nombre ?? 'Sin asignar' }}</span>
+      </h2>
+    </section>
+  }
+
   @if (!u.deletedOn) {
     <section>
       <h2>Roles</h2>

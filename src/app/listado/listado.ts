@@ -69,7 +69,7 @@ export class Listado {
   protected readonly grupos = computed(() =>
     agruparTipos(this.tipos().filter((tipo) => !tipo.deletedOn)),
   );
-  /** Socrates solo aparece si lo es quien ha iniciado sesion. */
+  /** Socrates y Nietzsche solo aparecen si quien ha iniciado sesion es uno de ellos. */
   protected readonly permisos = signal<{ code: string; name: string }[]>([]);
   private readonly nombres = computed(
     () => new Map([...this.permisos(), ...this.tipos()].map(({ code, name }) => [code, name])),
@@ -131,7 +131,12 @@ export class Listado {
         this.tipos.set(tipos);
         this.permisos.set([
           { code: 'PSYCHO_ADMIN', name: 'Administrador' },
-          ...(permisos.socrates ? [{ code: 'PSYCHO_SOCRATES', name: 'Sócrates' }] : []),
+          ...(permisos.superuser
+            ? [
+                { code: 'PSYCHO_SOCRATES', name: 'Sócrates' },
+                { code: 'PSYCHO_NIETZSCHE', name: 'Nietzsche' },
+              ]
+            : []),
         ]);
       },
       error: (error) => this.errorRoles.set(mensajeDeError(error)),

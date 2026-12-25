@@ -1,0 +1,109 @@
+<div class="cabecera">
+  <h1>{{ nombre() }}</h1>
+  <a matButton routerLink="..">Volver a pacientes</a>
+</div>
+
+@if (error()) {
+  <div class="error" role="alert">
+    {{ error() }}
+    @if (!pagina()) {
+      <button matButton type="button" (click)="cargar()">Reintentar</button>
+    }
+  </div>
+}
+@if (ocupado()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
+}
+
+@if (paciente(); as p) {
+  <section class="terapeuta">
+    <span
+      >Terapeuta: <strong>{{ p.terapeuta?.nombre ?? 'Sin asignar' }}</strong></span
+    >
+    <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="cambiarTerapeuta()">
+      {{ p.terapeuta ? 'Cambiar terapeuta' : 'Asignar terapeuta' }}
+    </button>
+  </section>
+
+  <div class="cabecera">
+    <h2>Historia</h2>
+    @if (p.esTerapeuta && !editando()) {
+      <button matButton="filled" type="button" [disabled]="ocupado()" (click)="editar(null)">
+        Nueva anotación
+      </button>
+    }
+  </div>
+
+  @if (editando()?.entrada === null) {
+    <section><ng-container [ngTemplateOutlet]="editor" /></section>
+  }
+}
+
+@if (pagina(); as datos) {
+  @for (entrada of datos.content; track entrada.id) {
+    <section>
+      @if (editando()?.entrada?.id === entrada.id) {
+        <ng-container [ngTemplateOutlet]="editor" />
+      } @else {
+        <div class="cabecera">
+          <h3>{{ entrada.fecha | date: 'dd/MM/yyyy' }}</h3>
+          @if (paciente()?.esTerapeuta && !editando()) {
+            <button matButton type="button" [disabled]="ocupado()" (click)="editar(entrada)">
+              Modificar
+            </button>
+          }
+        </div>
+        <p class="texto">{{ entrada.texto }}</p>
+        <p class="autor">
+          Escrita por {{ entrada.autor }}.
+          @if (entrada.modificadaPor) {
+            Modificada por {{ entrada.modificadaPor }} el
+            {{ entrada.modificada | date: 'dd/MM/yyyy HH:mm' }}.
+          }
+        </p>
+      }
+    </section>
+  } @empty {
+    @if (!editando()) {
+      <p>Esta historia todavía no tiene anotaciones.</p>
+    }
+  }
+  @if (datos.totalElements > datos.size) {
+    <mat-paginator
+      [length]="datos.totalElements"
+      [pageIndex]="datos.page"
+      [pageSize]="datos.size"
+      hidePageSize
+      showFirstLastButtons
+      [disabled]="!!editando()"
+      (page)="cambiarPagina($event.pageIndex)"
+    />
+  }
+}
+
+<ng-template #editor>
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field>
+      <mat-label>Fecha</mat-label>
+      <input matInput type="date" formControlName="fecha" required />
+      <mat-error>La fecha es obligatoria</mat-error>
+    </mat-form-field>
+    <mat-form-field class="ancho">
+      <mat-label>Anotación</mat-label>
+      <textarea
+        matInput
+        cdkTextareaAutosize
+        cdkAutosizeMinRows="6"
+        cdkAutosizeMaxRows="25"
+        formControlName="texto"
+        maxlength="100000"
+        required
+      ></textarea>
+      <mat-error>El texto es obligatorio</mat-error>
+    </mat-form-field>
+    <div class="acciones">
+      <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar</button>
+      <button matButton type="button" [disabled]="ocupado()" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+</ng-template>

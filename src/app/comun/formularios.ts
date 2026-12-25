@@ -58,6 +58,7 @@ export function crearRolesForm() {
       // Los activa Roles si quien ha iniciado sesion puede darlos.
       admin: new FormControl({ value: false, disabled: true }, { nonNullable: true }),
       socrates: new FormControl({ value: false, disabled: true }, { nonNullable: true }),
+      nietzsche: new FormControl({ value: false, disabled: true }, { nonNullable: true }),
     },
     { validators: permisosDeProfesional },
   );
@@ -65,14 +66,16 @@ export function crearRolesForm() {
 
 export type RolesForm = ReturnType<typeof crearRolesForm>;
 
-/** De Socrates solo dice algo si se puede cambiar. */
+/** De Socrates y Nietzsche solo dice algo si se pueden cambiar. */
 export function leerRoles(form: RolesForm): RolesUsuario {
-  const { types, admin, socrates } = form.getRawValue();
-  return form.controls.socrates.enabled ? { types, admin, socrates } : { types, admin };
+  const { types, admin, socrates, nietzsche } = form.getRawValue();
+  return form.controls.socrates.enabled ? { types, admin, socrates, nietzsche } : { types, admin };
 }
 
 function permisosDeProfesional(control: AbstractControl): ValidationErrors | null {
-  const { types, admin, socrates }: RolesUsuario = control.getRawValue();
+  const { types, admin, socrates, nietzsche }: RolesUsuario = control.getRawValue();
   const profesional = types.some((tipo) => tipo.startsWith('PSYCHO_PROFESIONAL_'));
-  return (admin || socrates) && types.length && !profesional ? { noProfesional: true } : null;
+  return (admin || socrates || nietzsche) && types.length && !profesional
+    ? { noProfesional: true }
+    : null;
 }

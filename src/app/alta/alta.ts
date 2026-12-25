@@ -5,6 +5,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ConCambios, avisarAlCerrar } from '../comun/cambios';
+import { Contrasena } from '../comun/contrasena';
 import { Datos } from '../comun/datos';
 import {
   contrasenaSegura,
@@ -13,6 +15,7 @@ import {
   leerDatos,
   leerRoles,
   obligatorio,
+  senalarErrores,
 } from '../comun/formularios';
 import { Roles } from '../comun/roles';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
@@ -20,6 +23,7 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
 @Component({
   selector: 'usr-alta',
   imports: [
+    Contrasena,
     Datos,
     MatButtonModule,
     MatFormFieldModule,
@@ -31,7 +35,7 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
   templateUrl: './alta.html',
   styleUrls: ['../comun/pagina.scss', './alta.scss'],
 })
-export class Alta {
+export class Alta implements ConCambios {
   private readonly api = inject(UsuariosApi);
   private readonly avisos = inject(MatSnackBar);
   private readonly router = inject(Router);
@@ -49,10 +53,18 @@ export class Alta {
     datos: crearDatosForm(),
   });
 
-  protected crear(): void {
+  constructor() {
+    avisarAlCerrar(this);
+  }
+
+  hayCambios(): boolean {
+    return this.form.dirty;
+  }
+
+  protected crear(formulario: HTMLElement): void {
     if (this.guardando()) return;
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      senalarErrores(this.form, formulario);
       return;
     }
     const { username, password } = this.form.getRawValue();
@@ -72,6 +84,7 @@ export class Alta {
       .subscribe({
         next: (usuario) => {
           this.avisos.open('Usuario creado', undefined, { duration: 4000 });
+          this.form.markAsPristine();
           this.router.navigate(['..', usuario.id], { relativeTo: this.ruta });
         },
         error: (error) => {

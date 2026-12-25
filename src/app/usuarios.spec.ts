@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { USUARIOS_URL } from './comun/api.config';
-import { contrasenaSegura, crearRolesForm } from './comun/formularios';
+import { contrasenaSegura, crearRolesForm, hoy, noFutura } from './comun/formularios';
 import { Permisos, TipoUsuario, Usuario } from './comun/modelo';
 import { REDUCIR_IMAGEN } from './comun/reducir-imagen';
 import { routes as rutasPerfil } from './perfil/perfil.routes';
@@ -63,12 +63,23 @@ describe('Gestion de usuarios', () => {
   const ok = (root: unknown) => ({ success: true, root, message: '' });
   const boton = (texto: string, raiz: ParentNode = page()) =>
     [...raiz.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
+  const contrasena = () => page().querySelector<HTMLInputElement>('usr-contrasena input')!;
   const escribir = (campo: string, valor: string) => {
-    const input = page().querySelector<HTMLInputElement>(`[formControlName="${campo}"]`)!;
+    const input =
+      campo === 'password'
+        ? contrasena()
+        : page().querySelector<HTMLInputElement>(`[formControlName="${campo}"]`)!;
     input.value = valor;
     input.dispatchEvent(new Event('input'));
   };
   const estable = () => harness.fixture.whenStable();
+  const dialogoAbierto = () => document.querySelector('mat-dialog-container');
+  /** Lo que hace el navegador al cerrar o recargar la pestana. */
+  const avisaAlCerrar = () => {
+    const evento = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(evento);
+    return evento.defaultPrevented;
+  };
   const darTipos = (permisos: Permisos = { admin: true, superuser: true }) => {
     backend.expectOne(`${USUARIOS_URL}/tipos`).flush(ok(TIPOS));
     backend.expectOne(`${USUARIOS_URL}/permisos`).flush(ok(permisos));
@@ -204,6 +215,31 @@ describe('Gestion de usuarios', () => {
       expect(page().textContent).toContain('Ningún usuario coincide');
     });
 
+    it('al volver de una ficha conserva los filtros y la pagina', async () => {
+      await harness.navigateByUrl('/usuarios');
+      backend.expectOne(URL_PAGINA).flush(ok(vacia));
+      darTipos();
+      await estable();
+      await elegir('estado', 'Alta');
+      const conEstado = (pagina: number) =>
+        `${USUARIOS_URL}/paginado?page=${pagina}&size=20&estado=ALTA`;
+      const llena = { ...vacia, totalElements: 60, totalPages: 3 };
+      await vi.waitFor(() => backend.expectOne(conEstado(0)).flush(ok(llena)));
+      await estable();
+      page().querySelector<HTMLButtonElement>('[aria-label="Página siguiente"]')!.click();
+      backend.expectOne(conEstado(1)).flush(ok({ ...llena, page: 1 }));
+      await abrirFicha(ANA);
+
+      await harness.navigateByUrl('/usuarios');
+      darTipos();
+      // Si mientras tanto han quedado menos paginas, se abre la ultima.
+      backend.expectOne(conEstado(1)).flush(ok({ ...vacia, totalElements: 5, totalPages: 1 }));
+      backend.expectOne(conEstado(0)).flush(ok({ ...vacia, totalElements: 5, totalPages: 1 }));
+      await estable();
+      boton('Quitar filtros')!.click();
+      await vi.waitFor(() => backend.expectOne(URL_PAGINA).flush(ok(vacia)));
+    });
+
     it('distingue a los usuarios bloqueados', async () => {
       await harness.navigateByUrl('/usuarios');
       darTipos();
@@ -265,6 +301,32 @@ describe('Gestion de usuarios', () => {
       boton('Crear usuario')!.click();
       await estable();
       expect(page().querySelectorAll('mat-error').length).toBeGreaterThan(5);
+      expect(document.activeElement?.getAttribute('formControlName')).toBe('username');
+      escribir('username', 'ana');
+      await estable();
+      boton('Crear usuario')!.click();
+      expect(document.activeElement).toBe(contrasena());
+    });
+
+    it('permite ver la contrasena', () => {
+      const ojo = () => page().querySelector<HTMLButtonElement>('usr-contrasena button')!;
+      expect(contrasena().type).toBe('password');
+      ojo().click();
+      harness.detectChanges();
+      expect(contrasena().type).toBe('text');
+      expect(ojo().getAttribute('aria-label')).toBe('Ocultar la contraseña');
+    });
+
+    it('pregunta antes de salir con algo escrito, y solo entonces', async () => {
+      expect(avisaAlCerrar()).toBe(false);
+      escribir('username', 'ana');
+      expect(avisaAlCerrar()).toBe(true);
+      const salida = TestBed.inject(Router).navigateByUrl('/roles');
+      await vi.waitFor(() => expect(dialogoAbierto()?.textContent).toContain('sin guardar'));
+      boton('Descartar', dialogoAbierto()!)!.click();
+      expect(await salida).toBe(true);
+      expect(avisaAlCerrar()).toBe(false);
+      darTipos();
     });
 
     it('crea el usuario y abre su ficha', async () => {
@@ -339,6 +401,35 @@ describe('Gestion de usuarios', () => {
       });
       cambio.flush(ok(null));
       backend.expectOne(`${USUARIOS_URL}/1`).flush(ok({ ...ANA, firstName: 'Eva' }));
+      expect(avisaAlCerrar()).toBe(false);
+    });
+
+    it('al guardar una seccion conserva lo escrito en las demas', async () => {
+      await abrirFicha(ANA);
+      escribir('firstName', 'Eva');
+      escribir('password', 'Clave-Segura-2026');
+      boton('Cambiar contraseña')!.click();
+      backend.expectOne(`${USUARIOS_URL}/1/contrasena`).flush(ok(null));
+      backend.expectOne(`${USUARIOS_URL}/1`).flush(ok(ANA));
+      await estable();
+      const nombre = page().querySelector<HTMLInputElement>('[formControlName="firstName"]')!;
+      expect(nombre.value).toBe('Eva');
+      expect(contrasena().value).toBe('');
+      expect(avisaAlCerrar()).toBe(true);
+    });
+
+    it('muestra el error en la seccion que ha fallado', async () => {
+      await abrirFicha(ANA);
+      escribir('password', 'Clave-Segura-2026');
+      boton('Cambiar contraseña')!.click();
+      backend
+        .expectOne(`${USUARIOS_URL}/1/contrasena`)
+        .flush({ message: 'No se ha podido' }, { status: 502, statusText: 'Bad Gateway' });
+      await estable();
+      const alertas = page().querySelectorAll('[role="alert"]');
+      expect(alertas.length).toBe(1);
+      expect(alertas[0].closest('section')?.querySelector('h2')?.textContent).toBe('Contraseña');
+      expect(contrasena().value).toBe('Clave-Segura-2026');
     });
 
     it('pide confirmacion antes de bloquear', async () => {
@@ -461,6 +552,44 @@ describe('Gestion de usuarios', () => {
       expect(cambio.request.body).not.toHaveProperty('types');
       cambio.flush(ok(null));
       backend.expectOne(YO).flush(ok({ ...ANA, firstName: 'Eva' }));
+    });
+
+    it('cada uno cambia su contrasena, pero tiene que saber la actual', async () => {
+      await abrirPerfil(ANA);
+      const [actual, nueva] = page().querySelectorAll<HTMLInputElement>('usr-contrasena input');
+      const poner = (campo: HTMLInputElement, valor: string) => {
+        campo.value = valor;
+        campo.dispatchEvent(new Event('input'));
+      };
+      poner(nueva, 'Clave-Segura-2026');
+      await estable();
+      boton('Cambiar contraseña')!.click();
+      expect(document.activeElement).toBe(actual);
+      expect(avisaAlCerrar()).toBe(true);
+
+      poner(actual, 'mala');
+      boton('Cambiar contraseña')!.click();
+      const message = 'La contraseña actual no es correcta';
+      backend
+        .expectOne(`${YO}/contrasena`)
+        .flush({ message }, { status: 400, statusText: 'Bad Request' });
+      await estable();
+      expect(page().querySelector('[role="alert"]')?.textContent).toBe(message);
+      expect(nueva.value).toBe('Clave-Segura-2026');
+
+      poner(actual, 'vieja');
+      boton('Cambiar contraseña')!.click();
+      const cambio = backend.expectOne(`${YO}/contrasena`);
+      expect(cambio.request.method).toBe('PUT');
+      expect(cambio.request.body).toEqual({ current: 'vieja', password: 'Clave-Segura-2026' });
+      cambio.flush(ok(null));
+      await estable();
+      expect(page().querySelector('[role="alert"]')).toBeNull();
+      expect([actual.value, nueva.value]).toEqual(['', '']);
+      expect(page().querySelector('mat-error')).toBeNull();
+      const pista = page().querySelector('usr-contrasena mat-hint')!;
+      expect(pista.closest('.mat-mdc-form-field-subscript-wrapper')).not.toBeNull();
+      expect(avisaAlCerrar()).toBe(false);
     });
 
     it('sube la imagen ya reducida y permite borrarla', async () => {
@@ -653,6 +782,12 @@ describe('Gestion de usuarios', () => {
     expect(valido(['PSYCHO_CLIENTE_PACIENTE'], true)).toBe(false);
     expect(valido(['PSYCHO_CLIENTE_PACIENTE'], false, true)).toBe(false);
     expect(valido([], false)).toBe(false);
+  });
+
+  it('no admite fechas futuras', () => {
+    expect(noFutura(new FormControl(hoy()))).toBeNull();
+    expect(noFutura(new FormControl(''))).toBeNull();
+    expect(noFutura(new FormControl('2999-01-01'))).not.toBeNull();
   });
 
   it('exige los mismos requisitos de contrasena que el servicio', () => {

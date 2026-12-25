@@ -15,11 +15,15 @@ section {
   align-items: flex-start;
   gap: 8px 16px;
 
-  mat-form-field {
+  usr-contrasena {
     flex: 0 1 360px;
   }
 
   button {
     margin-top: 8px;
   }
+}
+
+section .error {
+  margin-bottom: 16px;
 }

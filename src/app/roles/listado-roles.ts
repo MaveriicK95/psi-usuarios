@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Observable, filter, forkJoin } from 'rxjs';
+import { ALaVista } from '../comun/a-la-vista';
 import { Confirmar, Pregunta } from '../comun/confirmar';
 import { GRUPOS, Grupo, TipoUsuario } from '../comun/modelo';
 import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
@@ -19,6 +20,7 @@ import { EditarRol } from './editar-rol';
 @Component({
   selector: 'usr-listado-roles',
   imports: [
+    ALaVista,
     DatePipe,
     MatButtonModule,
     MatButtonToggleModule,

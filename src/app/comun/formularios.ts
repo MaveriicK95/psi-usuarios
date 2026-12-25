@@ -15,6 +15,23 @@ export function obligatorio(control: AbstractControl): ValidationErrors | null {
   return String(control.value ?? '').trim() ? null : { required: true };
 }
 
+/** AAAA-MM-DD. En formato sueco la fecha local sale asi. */
+export function hoy(): string {
+  return new Date().toLocaleDateString('sv-SE');
+}
+
+export function noFutura(control: AbstractControl): ValidationErrors | null {
+  return control.value > hoy() ? { futura: true } : null;
+}
+
+/** Marca los errores y lleva el cursor al primer campo que hay que corregir. */
+export function senalarErrores(form: AbstractControl, elemento: HTMLElement): void {
+  form.markAllAsTouched();
+  elemento
+    .querySelector<HTMLElement>('input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid')
+    ?.focus();
+}
+
 /** Los mismos requisitos que exigen users y Keycloak. */
 export function contrasenaSegura(control: AbstractControl): ValidationErrors | null {
   const valor: string = control.value ?? '';
@@ -30,7 +47,7 @@ export function crearDatosForm() {
     firstName: texto(obligatorio),
     lastName: texto(obligatorio),
     secondLastName: texto(),
-    birthDate: texto(obligatorio),
+    birthDate: texto(obligatorio, noFutura),
     docIdentType: new FormControl<TipoDocumento | null>('NIF', Validators.required),
     docIdent: texto(obligatorio),
   });

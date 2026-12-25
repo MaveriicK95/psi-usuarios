@@ -141,6 +141,40 @@ describe('Pacientes', () => {
     expect(page().querySelector('textarea')?.value).toBe('A medias');
   });
 
+  it('al volver al listado conserva la busqueda', async () => {
+    const abrirLista = async () => {
+      await harness.navigateByUrl('/pacientes');
+      backend.expectOne(`${USUARIOS_URL}/permisos`).flush(ok({ admin: false }));
+    };
+    await abrirLista();
+    backend.expectOne(LISTA).flush(de(ANA));
+    await estable();
+    const buscador = () => page().querySelector<HTMLInputElement>('[role="searchbox"]')!;
+    buscador().value = 'ana';
+    buscador().dispatchEvent(new Event('input'));
+    await vi.waitFor(() => backend.expectOne(`${LISTA}&buscar=ana`).flush(de(ANA)));
+    await abrir(ANA);
+    await abrirLista();
+    backend.expectOne(`${LISTA}&buscar=ana`).flush(de(ANA));
+    await estable();
+    expect(buscador().value).toBe('ana');
+  });
+
+  it('no deja poner una fecha futura y lleva el cursor al error', async () => {
+    await abrir(ANA);
+    boton('Nueva anotación')!.click();
+    await estable();
+    escribir('Sesión');
+    const fecha = page().querySelector<HTMLInputElement>('input[type="date"]')!;
+    fecha.value = '2999-01-01';
+    fecha.dispatchEvent(new Event('input'));
+    await estable();
+    boton('Guardar')!.click();
+    await estable();
+    expect(page().textContent).toContain('La fecha no puede ser futura');
+    expect(document.activeElement).toBe(fecha);
+  });
+
   it('Nietzsche lee, pero no escribe, y asigna terapeuta', async () => {
     const sinTerapeuta = { ...ANA, terapeuta: null, esTerapeuta: false };
     await abrir(sinTerapeuta, SESION);

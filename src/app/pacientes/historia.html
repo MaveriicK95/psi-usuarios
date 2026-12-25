@@ -3,8 +3,8 @@
   <a matButton routerLink="..">Volver a pacientes</a>
 </div>
 
-@if (error()) {
-  <div class="error" role="alert">
+@if (error() && !editando()) {
+  <div class="error" role="alert" usrALaVista>
     {{ error() }}
     @if (!pagina()) {
       <button matButton type="button" (click)="cargar()">Reintentar</button>
@@ -82,11 +82,15 @@
 }
 
 <ng-template #editor>
-  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+  <form [formGroup]="form" #formulario (ngSubmit)="guardar(formulario)" novalidate>
     <mat-form-field>
       <mat-label>Fecha</mat-label>
-      <input matInput type="date" formControlName="fecha" required />
-      <mat-error>La fecha es obligatoria</mat-error>
+      <input matInput type="date" formControlName="fecha" [max]="hoy()" required />
+      <mat-error>{{
+        form.controls.fecha.hasError('futura')
+          ? 'La fecha no puede ser futura'
+          : 'La fecha es obligatoria'
+      }}</mat-error>
     </mat-form-field>
     <mat-form-field class="ancho">
       <mat-label>Anotación</mat-label>
@@ -101,6 +105,9 @@
       ></textarea>
       <mat-error>El texto es obligatorio</mat-error>
     </mat-form-field>
+    @if (error()) {
+      <div class="error" role="alert">{{ error() }}</div>
+    }
     <div class="acciones">
       <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar</button>
       <button matButton type="button" [disabled]="ocupado()" (click)="cancelar()">Cancelar</button>

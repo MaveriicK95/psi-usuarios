@@ -3,7 +3,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { DatosForm } from './formularios';
+import { DatosForm, hoy } from './formularios';
 import { TIPOS_DOCUMENTO } from './modelo';
 
 /** Campos personales, comunes al alta y a la ficha. */
@@ -28,8 +28,19 @@ import { TIPOS_DOCUMENTO } from './modelo';
       </mat-form-field>
       <mat-form-field>
         <mat-label>Fecha de nacimiento</mat-label>
-        <input matInput type="date" formControlName="birthDate" min="1900-01-01" required />
-        <mat-error>La fecha de nacimiento es obligatoria</mat-error>
+        <input
+          matInput
+          type="date"
+          formControlName="birthDate"
+          min="1900-01-01"
+          [max]="hoy"
+          required
+        />
+        <mat-error>{{
+          form().controls.birthDate.hasError('futura')
+            ? 'La fecha no puede ser futura'
+            : 'La fecha de nacimiento es obligatoria'
+        }}</mat-error>
       </mat-form-field>
       <mat-form-field>
         <mat-label>Tipo de documento</mat-label>
@@ -63,4 +74,5 @@ import { TIPOS_DOCUMENTO } from './modelo';
 export class Datos {
   readonly form = input.required<DatosForm>();
   protected readonly tipos = TIPOS_DOCUMENTO;
+  protected readonly hoy = hoy();
 }

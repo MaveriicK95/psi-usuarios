@@ -23,7 +23,7 @@
 </div>
 
 @if (error()) {
-  <div class="error" role="alert">
+  <div class="error" role="alert" usrALaVista>
     {{ error() }}
     @if (!roles()) {
       <button matButton type="button" (click)="cargar()">Reintentar</button>

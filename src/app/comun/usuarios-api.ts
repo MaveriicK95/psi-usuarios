@@ -109,6 +109,11 @@ export class UsuariosApi {
     return this.http.put(this.url(id, 'contrasena'), { password });
   }
 
+  /** La de quien ha iniciado sesion. Las demas sesiones que tenga abiertas se cierran. */
+  cambiarContrasenaPropia(current: string, password: string): Observable<unknown> {
+    return this.http.put(this.url(USUARIO_PROPIO, 'contrasena'), { current, password });
+  }
+
   darDeBaja(id: string): Observable<unknown> {
     return this.http.delete(this.url(id));
   }

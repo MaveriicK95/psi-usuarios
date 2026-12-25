@@ -11,9 +11,10 @@ import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, filter, forkJoin, map, of } from 'rxjs';
-import { Confirmar, Pregunta } from '../comun/confirmar';
-import { obligatorio } from '../comun/formularios';
+import { filter, forkJoin } from 'rxjs';
+import { ALaVista } from '../comun/a-la-vista';
+import { ConCambios, avisarAlCerrar, descartarCambios } from '../comun/cambios';
+import { hoy, noFutura, obligatorio, senalarErrores } from '../comun/formularios';
 import { Pagina } from '../comun/modelo';
 import { mensajeDeError } from '../comun/usuarios-api';
 import { ElegirTerapeuta } from './elegir-terapeuta';
@@ -25,6 +26,7 @@ const POR_PAGINA = 10;
 @Component({
   selector: 'usr-historia',
   imports: [
+    ALaVista,
     CdkTextareaAutosize,
     DatePipe,
     MatButtonModule,
@@ -39,7 +41,7 @@ const POR_PAGINA = 10;
   templateUrl: './historia.html',
   styleUrls: ['../comun/pagina.scss', './historia.scss'],
 })
-export class Historia {
+export class Historia implements ConCambios {
   private readonly api = inject(PacientesApi);
   private readonly avisos = inject(MatSnackBar);
   private readonly dialogo = inject(MatDialog);
@@ -59,13 +61,19 @@ export class Historia {
   protected readonly editando = signal<{ entrada: Entrada | null } | undefined>(undefined);
   protected readonly ocupado = signal(false);
   protected readonly error = signal('');
+  protected readonly hoy = hoy;
   protected readonly form = new FormGroup({
-    fecha: new FormControl('', { nonNullable: true, validators: obligatorio }),
+    fecha: new FormControl('', { nonNullable: true, validators: [obligatorio, noFutura] }),
     texto: new FormControl('', { nonNullable: true, validators: obligatorio }),
   });
 
   constructor() {
+    avisarAlCerrar(this);
     this.cargar();
+  }
+
+  hayCambios(): boolean {
+    return !!this.editando() && this.form.dirty;
   }
 
   protected cargar(): void {
@@ -89,15 +97,18 @@ export class Historia {
   }
 
   protected editar(entrada: Entrada | null): void {
-    // En formato sueco la fecha local sale como AAAA-MM-DD.
-    const hoy = new Date().toLocaleDateString('sv-SE');
-    this.form.reset({ fecha: entrada?.fecha ?? hoy, texto: entrada?.texto ?? '' });
+    this.form.reset({ fecha: entrada?.fecha ?? hoy(), texto: entrada?.texto ?? '' });
+    this.error.set('');
     this.editando.set({ entrada });
   }
 
-  protected guardar(): void {
+  protected guardar(formulario: HTMLElement): void {
     const editando = this.editando();
-    if (this.ocupado() || !editando || this.form.invalid) return;
+    if (this.ocupado() || !editando) return;
+    if (this.form.invalid) {
+      senalarErrores(this.form, formulario);
+      return;
+    }
     this.ocupado.set(true);
     this.error.set('');
     this.api.guardarEntrada(this.id, this.form.getRawValue(), editando.entrada).subscribe({
@@ -113,31 +124,20 @@ export class Historia {
   }
 
   protected cancelar(): void {
-    this.puedeSalir()
+    descartarCambios(this, this.dialogo)
       .pipe(filter(Boolean))
-      .subscribe(() => this.editando.set(undefined));
-  }
-
-  /** Pregunta antes de perder algo escrito sin guardar. */
-  puedeSalir(): Observable<boolean> {
-    if (!this.editando() || this.form.pristine) return of(true);
-    return this.dialogo
-      .open<Confirmar, Pregunta, boolean>(Confirmar, {
-        data: {
-          titulo: 'Hay cambios sin guardar',
-          texto: 'Si continúas, perderás lo que has escrito.',
-          accion: 'Descartar',
-        },
-      })
-      .afterClosed()
-      .pipe(map(Boolean));
+      .subscribe(() => {
+        this.error.set('');
+        this.editando.set(undefined);
+      });
   }
 
   protected cambiarTerapeuta(): void {
     const paciente = this.paciente()!;
-    this.puedeSalir()
+    descartarCambios(this, this.dialogo)
       .pipe(filter(Boolean))
       .subscribe(() => {
+        this.error.set('');
         this.editando.set(undefined);
         this.dialogo
           .open<ElegirTerapeuta, Paciente, boolean>(ElegirTerapeuta, { data: paciente })

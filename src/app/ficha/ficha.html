@@ -3,12 +3,10 @@
   <a matButton routerLink="..">Volver al listado</a>
 </div>
 
-@if (error()) {
+@if (!usuario() && error(); as e) {
   <div class="error" role="alert">
-    {{ error() }}
-    @if (!usuario()) {
-      <button matButton type="button" (click)="cargar()">Reintentar</button>
-    }
+    {{ e.texto }}
+    <button matButton type="button" (click)="cargar()">Reintentar</button>
   </div>
 }
 @if (ocupado()) {
@@ -19,8 +17,9 @@
   <section>
     <h2>Datos personales</h2>
     <usr-imagen [id]="u.id" [hayImagen]="!!u.hasImage" [editable]="!u.deletedOn" />
-    <form [formGroup]="datos" (ngSubmit)="guardar()" novalidate>
+    <form [formGroup]="datos" #formDatos (ngSubmit)="guardar(formDatos)" novalidate>
       <usr-datos [form]="datos" />
+      <ng-container [ngTemplateOutlet]="fallo" [ngTemplateOutletContext]="{ $implicit: 'datos' }" />
       @if (!u.deletedOn) {
         <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar cambios</button>
       }
@@ -31,6 +30,7 @@
     <h2>
       Estado: <span class="estado">{{ estado() }}</span>
     </h2>
+    <ng-container [ngTemplateOutlet]="fallo" [ngTemplateOutletContext]="{ $implicit: 'estado' }" />
     <div class="acciones">
       @if (u.deletedOn) {
         <button matButton="filled" type="button" [disabled]="ocupado()" (click)="reactivar()">
@@ -62,34 +62,32 @@
   }
 
   @if (!u.deletedOn) {
-    <section>
+    <section #seccionRoles>
       <h2>Roles</h2>
       <usr-roles [form]="roles" />
-      <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="cambiarRoles()">
+      <ng-container [ngTemplateOutlet]="fallo" [ngTemplateOutletContext]="{ $implicit: 'roles' }" />
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="ocupado()"
+        (click)="cambiarRoles(seccionRoles)"
+      >
         Cambiar roles
       </button>
     </section>
 
     <section>
       <h2>Contraseña</h2>
-      <form class="linea" (submit)="$event.preventDefault(); cambiarContrasena()">
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>Contraseña nueva</mat-label>
-          <input
-            matInput
-            type="password"
-            [formControl]="contrasena"
-            autocomplete="new-password"
-            required
-          />
-          <mat-hint
-            >16 caracteres o más, con número, minúscula, mayúscula y carácter especial</mat-hint
-          >
-          <mat-error
-            >Necesita 16 caracteres o más, con número, minúscula, mayúscula y carácter
-            especial</mat-error
-          >
-        </mat-form-field>
+      <ng-container
+        [ngTemplateOutlet]="fallo"
+        [ngTemplateOutletContext]="{ $implicit: 'contrasena' }"
+      />
+      <form
+        class="linea"
+        #formContrasena
+        (submit)="$event.preventDefault(); cambiarContrasena(formContrasena)"
+      >
+        <usr-contrasena [control]="contrasena" etiqueta="Contraseña nueva" />
         <button matButton="outlined" type="submit" [disabled]="ocupado()">
           Cambiar contraseña
         </button>
@@ -97,3 +95,12 @@
     </section>
   }
 }
+
+<!-- Cada error sale junto a lo que ha fallado: arriba del todo podria no verse. -->
+<ng-template #fallo let-seccion>
+  @if (error(); as e) {
+    @if (e.seccion === seccion) {
+      <div class="error" role="alert">{{ e.texto }}</div>
+    }
+  }
+</ng-template>

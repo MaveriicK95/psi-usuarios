@@ -2,12 +2,10 @@
   <h1>Mi perfil</h1>
 </div>
 
-@if (error()) {
+@if (!usuario() && error()) {
   <div class="error" role="alert">
     {{ error() }}
-    @if (!usuario()) {
-      <button matButton type="button" (click)="cargar()">Reintentar</button>
-    }
+    <button matButton type="button" (click)="cargar()">Reintentar</button>
   </div>
 }
 @if (ocupado()) {
@@ -18,9 +16,35 @@
   <section>
     <h2>{{ u.username }}</h2>
     <usr-imagen [id]="id" [hayImagen]="!!u.hasImage" />
-    <form [formGroup]="datos" (ngSubmit)="guardar()" novalidate>
+    <form [formGroup]="datos" #formulario (ngSubmit)="guardar(formulario)" novalidate>
       <usr-datos [form]="datos" />
+      @if (error()) {
+        <div class="error" role="alert">{{ error() }}</div>
+      }
       <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar cambios</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Contraseña</h2>
+    @if (errorContrasena()) {
+      <div class="error" role="alert">{{ errorContrasena() }}</div>
+    }
+    <form
+      class="linea"
+      [formGroup]="contrasenas"
+      #formContrasena
+      #envio="ngForm"
+      (ngSubmit)="cambiarContrasena(formContrasena, envio)"
+      novalidate
+    >
+      <usr-contrasena
+        [control]="contrasenas.controls.current"
+        etiqueta="Contraseña actual"
+        [actual]="true"
+      />
+      <usr-contrasena [control]="contrasenas.controls.password" etiqueta="Contraseña nueva" />
+      <button matButton="outlined" type="submit" [disabled]="ocupado()">Cambiar contraseña</button>
     </form>
   </section>
 }

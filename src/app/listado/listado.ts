@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Subscription, debounceTime, distinctUntilChanged, forkJoin, map } from 'rxjs';
+import { ALaVista } from '../comun/a-la-vista';
 import {
   Estado,
   Filtros,
@@ -24,9 +25,18 @@ import { UsuariosApi, mensajeDeError } from '../comun/usuarios-api';
 
 const SIN_FILTROS: Filtros = { buscar: '', rol: [], estado: '' };
 
+/** Se conserva al abrir a alguien y volver. No va en la direccion porque se busca por nombre y documento. */
+@Injectable({ providedIn: 'root' })
+class Memoria {
+  readonly filtros = signal(SIN_FILTROS);
+  numero = 0;
+  tamano = 20;
+}
+
 @Component({
   selector: 'usr-listado',
   imports: [
+    ALaVista,
     DatePipe,
     MatButtonModule,
     MatFormFieldModule,
@@ -45,8 +55,7 @@ const SIN_FILTROS: Filtros = { buscar: '', rol: [], estado: '' };
 export class Listado {
   private readonly api = inject(UsuariosApi);
   private peticion?: Subscription;
-  private numero = 0;
-  private tamano = 20;
+  private readonly memoria = inject(Memoria);
 
   protected readonly columnas = ['nombre', 'documento', 'roles', 'estado', 'alta', 'baja'];
   protected readonly estados: { valor: Estado; texto: string }[] = [
@@ -60,7 +69,7 @@ export class Listado {
     estado: new FormControl<Estado | ''>('', { nonNullable: true }),
   });
   /** Los que se estan aplicando, que pueden ir por detras de los elegidos. */
-  protected readonly filtros = signal(SIN_FILTROS);
+  protected readonly filtros = this.memoria.filtros;
   protected readonly hayFiltros = computed(() => {
     const { buscar, rol, estado } = this.filtros();
     return !!(buscar || rol.length || estado);
@@ -80,6 +89,8 @@ export class Listado {
   protected readonly errorRoles = signal('');
 
   constructor() {
+    // Aqui, y no al crearlo, para que Quitar filtros los deje vacios.
+    this.form.setValue(this.filtros());
     this.cargarRoles();
     this.cargar();
     this.form.valueChanges
@@ -94,7 +105,7 @@ export class Listado {
       )
       .subscribe((filtros) => {
         this.filtros.set(filtros);
-        this.numero = 0;
+        this.memoria.numero = 0;
         this.cargar();
       });
   }
@@ -119,8 +130,8 @@ export class Listado {
   }
 
   protected cambiarPagina(evento: PageEvent): void {
-    this.numero = evento.pageIndex;
-    this.tamano = evento.pageSize;
+    this.memoria.numero = evento.pageIndex;
+    this.memoria.tamano = evento.pageSize;
     this.cargar();
   }
 
@@ -148,15 +159,27 @@ export class Listado {
     this.peticion?.unsubscribe();
     this.cargando.set(true);
     this.error.set('');
-    this.peticion = this.api.pagina(this.numero, this.tamano, this.filtros()).subscribe({
-      next: (pagina) => {
-        this.pagina.set(pagina);
-        this.cargando.set(false);
-      },
-      error: (error) => {
-        this.error.set(mensajeDeError(error));
-        this.cargando.set(false);
-      },
-    });
+    this.peticion = this.api
+      .pagina(this.memoria.numero, this.memoria.tamano, this.filtros())
+      .subscribe({
+        next: (pagina) => {
+          if (
+            !pagina.content.length &&
+            this.memoria.numero >= pagina.totalPages &&
+            pagina.totalPages
+          ) {
+            // Ya no hay tantas paginas como cuando se salio.
+            this.memoria.numero = pagina.totalPages - 1;
+            this.cargar();
+            return;
+          }
+          this.pagina.set(pagina);
+          this.cargando.set(false);
+        },
+        error: (error) => {
+          this.error.set(mensajeDeError(error));
+          this.cargando.set(false);
+        },
+      });
   }
 }

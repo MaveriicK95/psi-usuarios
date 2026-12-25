@@ -2,29 +2,22 @@
   <h1>Nuevo usuario</h1>
 </div>
 
-<form [formGroup]="form" (ngSubmit)="crear()" novalidate>
+<form [formGroup]="form" #formulario (ngSubmit)="crear(formulario)" novalidate>
   <h2>Acceso</h2>
   <div class="acceso">
     <mat-form-field>
       <mat-label>Nombre de usuario</mat-label>
-      <input matInput formControlName="username" autocomplete="off" required />
-      <mat-error>El nombre de usuario es obligatorio</mat-error>
-    </mat-form-field>
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>Contraseña</mat-label>
       <input
         matInput
-        type="password"
-        formControlName="password"
-        autocomplete="new-password"
+        formControlName="username"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
         required
       />
-      <mat-hint>16 caracteres o más, con número, minúscula, mayúscula y carácter especial</mat-hint>
-      <mat-error
-        >Necesita 16 caracteres o más, con número, minúscula, mayúscula y carácter
-        especial</mat-error
-      >
+      <mat-error>El nombre de usuario es obligatorio</mat-error>
     </mat-form-field>
+    <usr-contrasena [control]="form.controls.password" />
   </div>
 
   <h2>Roles</h2>

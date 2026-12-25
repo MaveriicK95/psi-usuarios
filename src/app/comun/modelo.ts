@@ -11,6 +11,13 @@ export interface TipoUsuario {
   code: string;
   group: Grupo;
   name: string;
+  /** Null en los anteriores a guardar las fechas. */
+  createdOn?: string | null;
+  updatedOn?: string | null;
+  /** Si esta eliminado, no se puede asignar. */
+  deletedOn?: string | null;
+  /** False en los que dan acceso a la gestion de usuarios. */
+  removable?: boolean;
 }
 
 /** Los que tienen algun tipo, para agruparlos en un desplegable. */
@@ -32,7 +39,7 @@ export interface RolesUsuario {
 
 /** Lo que puede hacer quien ha iniciado sesion. */
 export interface Permisos {
-  /** Puede crear tipos y cambiar a otros administradores. */
+  /** Puede crear y cambiar roles y cambiar a otros administradores. */
   admin: boolean;
   /** Puede dar y quitar los permisos de administrador y de Socrates. */
   socrates?: boolean;

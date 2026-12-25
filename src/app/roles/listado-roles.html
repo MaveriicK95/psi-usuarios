@@ -1,0 +1,111 @@
+<div class="cabecera">
+  <h1>Roles</h1>
+  @if (puedeCambiar()) {
+    <button matButton="filled" type="button" (click)="editar()">Nuevo rol</button>
+  }
+</div>
+
+<div class="filtros">
+  <mat-button-toggle-group
+    aria-label="Grupo"
+    hideSingleSelectionIndicator
+    [value]="grupo()"
+    (change)="grupo.set($event.value)"
+  >
+    <mat-button-toggle value="">Todos</mat-button-toggle>
+    @for (opcion of opciones; track opcion.valor) {
+      <mat-button-toggle [value]="opcion.valor">{{ opcion.texto }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <mat-checkbox [checked]="verEliminados()" (change)="verEliminados.set($event.checked)">
+    Mostrar eliminados
+  </mat-checkbox>
+</div>
+
+@if (error()) {
+  <div class="error" role="alert">
+    {{ error() }}
+    @if (!roles()) {
+      <button matButton type="button" (click)="cargar()">Reintentar</button>
+    }
+  </div>
+}
+@if (ocupado()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando roles" />
+}
+
+@if (roles()) {
+  <div class="tabla">
+    <table mat-table [dataSource]="visibles()">
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let r">{{ r.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="grupo">
+        <th mat-header-cell *matHeaderCellDef>Grupo</th>
+        <td mat-cell *matCellDef="let r">
+          <span class="etiqueta" [class]="r.group.toLowerCase()">{{
+            r.group === 'PROFESIONAL' ? 'Profesional' : 'Cliente'
+          }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="alta">
+        <th mat-header-cell *matHeaderCellDef>Fecha de alta</th>
+        <td mat-cell *matCellDef="let r">{{ (r.createdOn | date: 'dd/MM/yyyy') ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="modificacion">
+        <th mat-header-cell *matHeaderCellDef>Fecha de modificación</th>
+        <td mat-cell *matCellDef="let r">{{ (r.updatedOn | date: 'dd/MM/yyyy') ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="baja">
+        <th mat-header-cell *matHeaderCellDef>Fecha de baja</th>
+        <td mat-cell *matCellDef="let r">{{ r.deletedOn | date: 'dd/MM/yyyy' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="acciones">
+        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+        <td mat-cell *matCellDef="let r">
+          @if (r.deletedOn) {
+            <button
+              matIconButton
+              type="button"
+              matTooltip="Reactivar"
+              [attr.aria-label]="'Reactivar ' + r.name"
+              [disabled]="ocupado()"
+              (click)="reactivar(r)"
+            >
+              <mat-icon>restore</mat-icon>
+            </button>
+          } @else {
+            <button
+              matIconButton
+              type="button"
+              matTooltip="Cambiar nombre"
+              [attr.aria-label]="'Cambiar nombre de ' + r.name"
+              [disabled]="ocupado()"
+              (click)="editar(r)"
+            >
+              <mat-icon>edit</mat-icon>
+            </button>
+            @if (r.removable) {
+              <button
+                matIconButton
+                type="button"
+                matTooltip="Eliminar"
+                [attr.aria-label]="'Eliminar ' + r.name"
+                [disabled]="ocupado()"
+                (click)="eliminar(r)"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columnas()"></tr>
+      <tr mat-row *matRowDef="let fila; columns: columnas()"></tr>
+      <tr *matNoDataRow>
+        <td class="vacio" [attr.colspan]="columnas().length">No hay roles que mostrar.</td>
+      </tr>
+    </table>
+  </div>
+}

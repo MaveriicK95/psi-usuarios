@@ -1,6 +1,6 @@
 # psi-usuarios
 
-Microfrontend de usuarios. `psi` carga la gestion en `/usuarios`, solo para profesionales de administracion o
+Microfrontend de usuarios. `psi` carga la gestion de usuarios y de roles en `/administracion`, solo para profesionales de administracion o
 medicina, administradores y superusuarios, y el perfil propio en `/perfil`, para todos.
 
 ## Arrancar
@@ -12,7 +12,7 @@ npm install
 npm start
 ```
 
-Se sirve en `http://localhost:4201`, pero **se usa desde `http://localhost:4200/usuarios`**: la sesion
+Se sirve en `http://localhost:4201`, pero **se usa desde `http://localhost:4200/administracion/usuarios`**: la sesion
 y el token los pone `psi`. Abierto suelto muestra las pantallas, pero las llamadas dan 401.
 
 - `npm test`: tests
@@ -21,6 +21,7 @@ y el token los pone `psi`. Abierto suelto muestra las pantallas, pero las llamad
 ## Que expone
 
 `./routes` (`src/app/usuarios.routes.ts`): listado, alta (`nuevo`) y ficha (`:id`).
+`./roles` (`src/app/roles/roles.routes.ts`): roles que se pueden dar a los usuarios.
 `./perfil` (`src/app/perfil/perfil.routes.ts`): datos e imagen de quien ha iniciado sesion.
 La direccion del microservicio esta en `src/app/comun/api.config.ts`.
 

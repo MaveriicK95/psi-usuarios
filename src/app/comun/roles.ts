@@ -22,18 +22,20 @@ import { UsuariosApi, mensajeDeError } from './usuarios-api';
   template: `
     <div class="roles" [formGroup]="form()">
       <mat-form-field>
-        <mat-label>Tipos de usuario</mat-label>
+        <mat-label>Roles</mat-label>
         <mat-select formControlName="types" multiple required>
           @for (grupo of grupos(); track grupo.valor) {
             <mat-optgroup [label]="grupo.texto">
               @for (tipo of grupo.tipos; track tipo.code) {
-                <mat-option [value]="tipo.code">{{ tipo.name }}</mat-option>
+                <mat-option [value]="tipo.code"
+                  >{{ tipo.name }}{{ tipo.deletedOn ? ' (eliminado)' : '' }}</mat-option
+                >
               }
             </mat-optgroup>
           }
         </mat-select>
         <mat-hint>Puede ser profesional y cliente a la vez</mat-hint>
-        <mat-error>Elige al menos un tipo</mat-error>
+        <mat-error>Elige al menos un rol</mat-error>
       </mat-form-field>
       @if (permisos()?.socrates || form().controls.admin.value) {
         <mat-checkbox formControlName="admin">Administrador</mat-checkbox>
@@ -82,7 +84,11 @@ export class Roles {
 
   readonly form = input.required<RolesForm>();
   protected readonly error = signal('');
-  protected readonly grupos = computed(() => agruparTipos(this.tipos()));
+  /** Los eliminados solo salen si el usuario ya los tenia, para poder quitarselos. */
+  protected readonly grupos = computed(() => {
+    const { types } = this.form().getRawValue();
+    return agruparTipos(this.tipos().filter((t) => !t.deletedOn || types.includes(t.code)));
+  });
 
   constructor() {
     this.cargar();

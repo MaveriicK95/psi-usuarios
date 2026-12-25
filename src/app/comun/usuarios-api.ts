@@ -93,6 +93,18 @@ export class UsuariosApi {
     return this.http.post(`${USUARIOS_URL}/tipos`, { group, name });
   }
 
+  renombrarTipo(code: string, name: string): Observable<unknown> {
+    return this.http.put(this.url('tipos', code), { name });
+  }
+
+  eliminarTipo(code: string): Observable<unknown> {
+    return this.http.delete(this.url('tipos', code));
+  }
+
+  reactivarTipo(code: string): Observable<unknown> {
+    return this.http.put(`${this.url('tipos', code)}/reactivar`, null);
+  }
+
   cambiarContrasena(id: string, password: string): Observable<unknown> {
     return this.http.put(this.url(id, 'contrasena'), { password });
   }

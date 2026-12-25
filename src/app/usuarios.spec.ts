@@ -8,6 +8,7 @@ import { contrasenaSegura, crearRolesForm } from './comun/formularios';
 import { Permisos, TipoUsuario, Usuario } from './comun/modelo';
 import { REDUCIR_IMAGEN } from './comun/reducir-imagen';
 import { routes as rutasPerfil } from './perfil/perfil.routes';
+import { routes as rutasRoles } from './roles/roles.routes';
 import { routes } from './usuarios.routes';
 import { FormControl } from '@angular/forms';
 
@@ -46,6 +47,7 @@ describe('Gestion de usuarios', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'usuarios', children: routes },
+          { path: 'roles', children: rutasRoles },
           { path: 'perfil', children: rutasPerfil },
         ]),
         { provide: REDUCIR_IMAGEN, useValue: reducir },
@@ -418,7 +420,7 @@ describe('Gestion de usuarios', () => {
       await abrirFicha({ ...ANA, types: [], admin: true });
       boton('Cambiar roles')!.click();
       await estable();
-      expect(page().textContent).toContain('Elige al menos un tipo');
+      expect(page().textContent).toContain('Elige al menos un rol');
     });
 
     it('a un usuario de baja solo se le puede reactivar', async () => {
@@ -506,33 +508,135 @@ describe('Gestion de usuarios', () => {
     expect(boton('Cambiar imagen')).toBeUndefined();
   });
 
-  describe('tipos', () => {
-    it('los muestra por grupo y permite anadir', async () => {
-      await harness.navigateByUrl('/usuarios/tipos');
-      darTipos();
+  describe('roles', () => {
+    const COCINA: TipoUsuario = {
+      code: 'PSYCHO_PROFESIONAL_COCINA',
+      group: 'PROFESIONAL',
+      name: 'Cocina',
+      deletedOn: '2026-12-20T10:00:00Z',
+      removable: true,
+    };
+    const ROLES: TipoUsuario[] = [
+      { ...TIPOS[0], createdOn: '2026-12-01T10:00:00Z', removable: false },
+      { ...TIPOS[1], removable: true },
+      COCINA,
+    ];
+    const URL_ROLES = `${USUARIOS_URL}/tipos`;
+    const responder = (admin = true) => {
+      backend.expectOne(URL_ROLES).flush(ok(ROLES));
+      backend.expectOne(`${USUARIOS_URL}/permisos`).flush(ok({ admin }));
+    };
+    const nombres = () =>
+      [...page().querySelectorAll('td.mat-column-nombre')].map((c) => c.textContent?.trim());
+    const accion = (nombre: string) =>
+      page().querySelector<HTMLButtonElement>(`[aria-label="${nombre}"]`);
+    const dialogo = () => document.querySelector('mat-dialog-container')!;
+    async function abrir(admin?: boolean) {
+      await harness.navigateByUrl('/roles');
+      responder(admin);
       await estable();
-      const grupos = [...page().querySelectorAll('section')].map((s) =>
-        s.textContent?.replace(/\s+/g, ' ').trim(),
-      );
-      expect(grupos).toEqual(['ProfesionalesMedicina', 'ClientesPaciente']);
+    }
+    async function guardar(nombre: string) {
+      await estable();
+      const campo = dialogo().querySelector<HTMLInputElement>('[formControlName="name"]')!;
+      campo.value = nombre;
+      campo.dispatchEvent(new Event('input'));
+      boton('Guardar', dialogo())!.click();
+    }
 
-      escribir('name', ' Limpieza ');
-      boton('Añadir tipo')!.click();
-      const alta = backend.expectOne(`${USUARIOS_URL}/tipos`);
-      expect(alta.request.body).toEqual({ group: 'PROFESIONAL', name: 'Limpieza' });
-      alta.flush(ok(null));
-      darTipos();
+    it('filtra por grupo y esconde los eliminados', async () => {
+      await abrir();
+      expect(nombres()).toEqual(['Medicina', 'Paciente']);
+      expect(page().textContent).toContain('01/12/2026');
+      boton('Clientes')!.click();
       await estable();
-      expect(page().querySelector('mat-error')).toBeNull();
+      expect(nombres()).toEqual(['Paciente']);
+      boton('Profesionales')!.click();
+      page().querySelector<HTMLInputElement>('mat-checkbox input')!.click();
+      await estable();
+      expect(nombres()).toEqual(['Medicina', 'Cocina']);
+      expect(page().textContent).toContain('20/12/2026');
+    });
+
+    it('quien no es administrador solo los ve', async () => {
+      await abrir(false);
+      expect(nombres()).toEqual(['Medicina', 'Paciente']);
+      expect(boton('Nuevo rol')).toBeUndefined();
+      expect(accion('Cambiar nombre de Paciente')).toBeNull();
+    });
+
+    it('crea un rol y, si ya existe, lo explica sin cerrar', async () => {
+      await abrir();
+      boton('Nuevo rol')!.click();
+      await guardar(' Limpieza ');
+      const alta = backend.expectOne(URL_ROLES);
+      expect(alta.request.body).toEqual({ group: 'PROFESIONAL', name: 'Limpieza' });
+      alta.flush({ message: 'Ya existe' }, { status: 409, statusText: 'Conflict' });
+      await estable();
+      expect(dialogo().querySelector('[role="alert"]')?.textContent).toContain('Ya existe');
+      await guardar('Limpieza 2');
+      backend.expectOne(URL_ROLES).flush(ok(null));
+      await vi.waitFor(() => responder());
+    });
+
+    it('cambia el nombre', async () => {
+      await abrir();
+      accion('Cambiar nombre de Medicina')!.click();
+      await guardar('Doctores');
+      const cambio = backend.expectOne(`${URL_ROLES}/PSYCHO_PROFESIONAL_MEDICINA`);
+      expect(cambio.request.method).toBe('PUT');
+      expect(cambio.request.body).toEqual({ name: 'Doctores' });
+      cambio.flush(ok(null));
+      await vi.waitFor(() => responder());
+    });
+
+    it('elimina tras confirmar, y explica si no se puede', async () => {
+      await abrir();
+      expect(accion('Eliminar Medicina')).toBeNull();
+      accion('Eliminar Paciente')!.click();
+      await estable();
+      boton('Eliminar', dialogo())!.click();
+      await vi.waitFor(() => {
+        const baja = backend.expectOne(`${URL_ROLES}/PSYCHO_CLIENTE_PACIENTE`);
+        expect(baja.request.method).toBe('DELETE');
+        baja.flush({ message: 'Lo tienen 2 usuarios' }, { status: 409, statusText: 'Conflict' });
+      });
+      await estable();
+      expect(page().querySelector('[role="alert"]')?.textContent).toContain('2 usuarios');
+      expect(nombres()).toContain('Paciente');
+    });
+
+    it('reactiva los eliminados', async () => {
+      await abrir();
+      page().querySelector<HTMLInputElement>('mat-checkbox input')!.click();
+      await estable();
+      accion('Reactivar Cocina')!.click();
+      backend.expectOne(`${URL_ROLES}/${COCINA.code}/reactivar`).flush(ok(null));
+      responder();
     });
   });
 
-  it('solo los administradores pueden anadir tipos', async () => {
-    await harness.navigateByUrl('/usuarios/tipos');
-    darTipos({ admin: false });
-    await estable();
-    expect(page().textContent).toContain('Medicina');
-    expect(boton('Añadir tipo')).toBeUndefined();
+  it('un rol eliminado solo se ofrece a quien ya lo tenia', async () => {
+    const eliminado = { ...TIPOS[1], deletedOn: '2026-12-20T10:00:00Z' };
+    for (const [types, opciones] of [
+      [['PSYCHO_CLIENTE_PACIENTE'], ['Medicina', 'Paciente (eliminado)']],
+      [['PSYCHO_PROFESIONAL_MEDICINA'], ['Medicina']],
+    ]) {
+      await harness.navigateByUrl('/usuarios/1');
+      backend.expectOne(`${USUARIOS_URL}/1`).flush(ok({ ...ANA, types }));
+      await estable();
+      backend.expectOne(`${USUARIOS_URL}/tipos`).flush(ok([TIPOS[0], eliminado]));
+      backend.expectOne(`${USUARIOS_URL}/permisos`).flush(ok({ admin: true }));
+      await estable();
+      await elegirTipos();
+      const textos = [...document.querySelectorAll('mat-option')].map((o) => o.textContent?.trim());
+      expect(textos).toEqual(opciones);
+      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+      await harness.navigateByUrl('/roles');
+      backend.expectOne(`${USUARIOS_URL}/tipos`).flush(ok([]));
+      backend.expectOne(`${USUARIOS_URL}/permisos`).flush(ok({ admin: true }));
+      await estable();
+    }
   });
 
   it('solo los profesionales pueden ser administradores', () => {

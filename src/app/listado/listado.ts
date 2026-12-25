@@ -66,7 +66,9 @@ export class Listado {
     return !!(buscar || rol.length || estado);
   });
   private readonly tipos = signal<TipoUsuario[]>([]);
-  protected readonly grupos = computed(() => agruparTipos(this.tipos()));
+  protected readonly grupos = computed(() =>
+    agruparTipos(this.tipos().filter((tipo) => !tipo.deletedOn)),
+  );
   /** Socrates solo aparece si lo es quien ha iniciado sesion. */
   protected readonly permisos = signal<{ code: string; name: string }[]>([]);
   private readonly nombres = computed(

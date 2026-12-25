@@ -1,0 +1,24 @@
+# psi-usuarios
+
+Microfrontend de usuarios, roles, pacientes y perfil. Como arrancarlo y que expone: @README.md
+Proyectos hermanos: `psi` (contenedor, 4200), `security` (1001), `users` (1002) e `historias` (1003).
+
+## Comandos
+
+- `npx ng test --watch=false`: tests (Vitest), una sola vez
+- `npx prettier --check src`: formato
+- `npx tsc --noEmit -p tsconfig.app.json`: tipos. Sirve para comprobar el codigo con `npm start` en marcha, cuando
+  **no** se puede ejecutar `ng build`: comparten cache y la web se queda en blanco.
+
+## Reglas
+
+- Angular 22 sin zone.js: el estado de los componentes va en signals.
+- Los formularios son reactivos (`comun/formularios.ts`). No mezclar con Signal Forms salvo que se decida migrarlos todos.
+- Nombres de componentes, metodos y variables en castellano, como el resto del codigo.
+- Lo que compartan varias pantallas va en `comun/`: llamadas, modelo, formularios, dialogo de confirmar, estilos.
+- Los errores se muestran con `mensajeDeError`, que usa el mensaje del microservicio.
+- Lo que puede hacer quien ha entrado viene de `GET /usuarios/permisos`. `superuser` y `nietzsche` solo llegan a quien
+  lo es: no mostrar a los demas nada que revele que esos permisos existen.
+- Confirmar antes de perder un texto sin guardar, tambien al salir de la pagina (`canDeactivate`).
+- Una pantalla nueva se expone en `federation.config.mjs` y se enlaza desde `psi`; despues, reiniciar los dos.
+- Las versiones de Angular y Material son las mismas que en `psi`: se actualizan a la vez.

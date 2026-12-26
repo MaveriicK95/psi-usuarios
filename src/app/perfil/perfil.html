@@ -15,14 +15,27 @@
 @if (usuario(); as u) {
   <section>
     <h2>{{ u.username }}</h2>
-    <usr-imagen [id]="id" [hayImagen]="!!u.hasImage" />
-    <form [formGroup]="datos" #formulario (ngSubmit)="guardar(formulario)" novalidate>
-      <usr-datos [form]="datos" />
-      @if (error()) {
-        <div class="error" role="alert">{{ error() }}</div>
-      }
-      <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar cambios</button>
-    </form>
+    @if (u.soloKeycloak) {
+      <dl>
+        <dt>Nombre</dt>
+        <dd>{{ nombreCompleto(u) || 'Sin nombre' }}</dd>
+        <dt>Correo</dt>
+        <dd>{{ u.email || 'Sin correo' }}</dd>
+      </dl>
+      <p>
+        Es una cuenta técnica: solo existe en Keycloak, sin ficha de usuario. Por eso no tiene más
+        datos ni se pueden cambiar aquí.
+      </p>
+    } @else {
+      <usr-imagen [id]="id" [hayImagen]="!!u.hasImage" />
+      <form [formGroup]="datos" #formulario (ngSubmit)="guardar(formulario)" novalidate>
+        <usr-datos [form]="datos" />
+        @if (error()) {
+          <div class="error" role="alert">{{ error() }}</div>
+        }
+        <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar cambios</button>
+      </form>
+    }
   </section>
 
   <section>

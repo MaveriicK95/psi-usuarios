@@ -24,6 +24,15 @@ import { USUARIO_PROPIO, UsuariosApi, mensajeDeError } from '../comun/usuarios-a
   imports: [Contrasena, Datos, Imagen, MatButtonModule, MatProgressBarModule, ReactiveFormsModule],
   templateUrl: './perfil.html',
   styleUrls: ['../comun/pagina.scss', '../ficha/ficha.scss'],
+  styles: `
+    dt {
+      font: var(--mat-sys-label-medium);
+    }
+    dd {
+      margin: 0 0 16px;
+      overflow-wrap: anywhere;
+    }
+  `,
 })
 export class Perfil implements ConCambios {
   private readonly api = inject(UsuariosApi);
@@ -55,6 +64,10 @@ export class Perfil implements ConCambios {
 
   protected cargar(): void {
     this.mostrar(this.api.usuario(this.id));
+  }
+
+  protected nombreCompleto({ firstName, lastName }: Usuario): string {
+    return [firstName, lastName].filter(Boolean).join(' ');
   }
 
   protected guardar(formulario: HTMLElement): void {

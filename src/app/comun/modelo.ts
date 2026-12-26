@@ -133,6 +133,8 @@ export interface Usuario extends DatosUsuario {
   /** Si es un paciente que ya lo tiene. */
   terapeuta?: Terapeuta;
   hasImage?: boolean;
+  /** La cuenta solo existe en Keycloak: no tiene datos personales. Solo en el perfil propio. */
+  soloKeycloak?: boolean;
   /** Solo en los usuarios de baja. */
   deletedOn?: string;
 }

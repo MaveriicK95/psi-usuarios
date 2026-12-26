@@ -554,6 +554,16 @@ describe('Gestion de usuarios', () => {
       backend.expectOne(YO).flush(ok({ ...ANA, firstName: 'Eva' }));
     });
 
+    it('una cuenta sin ficha ve lo que hay en Keycloak y puede cambiar su contrasena', async () => {
+      const { id, username, firstName, lastName, email } = ANA;
+      const cuenta = { id, username, firstName, lastName, email, soloKeycloak: true };
+      await abrirPerfil(cuenta as Usuario);
+      expect(page().textContent).toContain('Ana Garcia');
+      expect(page().textContent).toContain('ana@example.com');
+      expect(page().querySelector('usr-datos, usr-imagen')).toBeNull();
+      expect(boton('Cambiar contraseña')).toBeDefined();
+    });
+
     it('cada uno cambia su contrasena, pero tiene que saber la actual', async () => {
       await abrirPerfil(ANA);
       const [actual, nueva] = page().querySelectorAll<HTMLInputElement>('usr-contrasena input');

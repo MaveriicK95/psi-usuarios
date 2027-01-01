@@ -63,7 +63,7 @@ import { UsuariosApi, mensajeDeError } from './usuarios-api';
     }
     .sin-imagen {
       font-size: 112px;
-      color: var(--mat-sys-outline-variant);
+      color: var(--mat-sys-outline);
     }
     .acciones {
       display: flex;

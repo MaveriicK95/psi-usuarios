@@ -19,7 +19,7 @@
 }
 
 td a {
-  color: var(--psi-link, var(--mat-sys-primary));
+  color: var(--psi-link);
   font-weight: 500;
 }
 
@@ -45,28 +45,29 @@ td.roles {
 }
 
 .profesional {
-  background: #d8e6ff;
-  color: #12386f;
+  background: var(--psi-info-fondo);
+  color: var(--psi-info);
 }
 
 .cliente {
-  background: #ffe8bf;
-  color: #5a3c00;
+  background: var(--psi-aviso-fondo);
+  color: var(--psi-aviso);
 }
 
 .admin {
-  background: #e7dcff;
-  color: #45237f;
+  background: var(--psi-info);
+  color: var(--mat-sys-surface);
 }
 
 .socrates {
-  background: #45237f;
-  color: #fff;
+  background: var(--mat-sys-on-surface);
+  color: var(--mat-sys-surface);
 }
 
+// Ninguno de la paleta se distingue bien de los otros cuatro.
 .nietzsche {
   background: #7a1f3d;
-  color: #fff;
+  color: var(--mat-sys-surface);
 }
 
 .sin-rol {
@@ -74,8 +75,8 @@ td.roles {
 }
 
 .estado {
-  background: #bcfbf2;
-  color: #04483e;
+  background: var(--psi-hecho-fondo);
+  color: var(--psi-hecho);
 }
 
 .estado.baja {

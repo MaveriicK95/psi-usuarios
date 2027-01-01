@@ -24,7 +24,7 @@ import { MiEspacioApi, Preguntas } from './mi-espacio-api';
   ],
   template: `
     <div class="cabecera">
-      <h1>{{ cuestionario()?.nombre ?? 'Cuestionario' }}</h1>
+      <h1 class="acento">{{ cuestionario()?.nombre ?? 'Cuestionario' }}</h1>
       <a matButton routerLink="../..">Volver a mi espacio</a>
     </div>
     @if (ocupado()) {

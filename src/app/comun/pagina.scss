@@ -19,6 +19,11 @@ h1 {
   font: var(--mat-sys-headline-small);
 }
 
+// Titulos de los cuestionarios y del espacio del paciente.
+.acento {
+  color: var(--psi-acento);
+}
+
 h2 {
   margin: 0 0 16px;
   font: var(--mat-sys-title-medium);

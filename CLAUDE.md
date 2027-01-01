@@ -24,4 +24,6 @@ Proyectos hermanos: `psi` (contenedor, 4200), `security` (1001), `users` (1002) 
 - En la ficha, si falla una parte (citas, datos, cuestionarios) las demas se siguen viendo.
 - Confirmar antes de perder un texto sin guardar, tambien al salir de la pagina (`canDeactivate`).
 - Una pantalla nueva se expone en `federation.config.mjs` y se enlaza desde `psi`; despues, reiniciar los dos.
+- Los colores van en variables (`--psi-*` y `--mat-sys-*`, en `src/styles.scss`), no escritos en cada pantalla ni como valor por
+  defecto de `var()`. La paleta es la misma que en `psi`: se cambia en las tres webs a la vez.
 - Las versiones de Angular y Material son las mismas que en `psi`: se actualizan a la vez.

@@ -51,7 +51,7 @@ import { Cuestionario, CuestionariosApi } from './cuestionarios-api';
       overflow-wrap: anywhere;
     }
     a {
-      color: var(--psi-link, #066b5c);
+      color: var(--psi-link);
     }
     .aviso {
       color: var(--mat-sys-error);

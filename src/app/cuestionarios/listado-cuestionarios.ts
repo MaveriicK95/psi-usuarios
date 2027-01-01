@@ -17,7 +17,7 @@ import { Cuestionario, CuestionariosApi } from './cuestionarios-api';
   imports: [ALaVista, MatButtonModule, MatProgressBarModule, RouterLink],
   template: `
     <div class="cabecera">
-      <h1>Cuestionarios</h1>
+      <h1 class="acento">Cuestionarios</h1>
       <div>
         <a matButton routerLink="..">Volver a pacientes</a>
         <a matButton="filled" routerLink="nuevo">Nuevo cuestionario</a>

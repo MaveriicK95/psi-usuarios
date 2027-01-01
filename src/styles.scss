@@ -13,30 +13,65 @@ html {
 
   @include mat.theme-overrides(
     (
-      primary: #099a84,
+      primary: var(--psi-accion),
       on-primary: #fff,
+      on-surface: #142f29,
+      on-surface-variant: #4c605b,
+      outline-variant: #d6e1de,
       surface: #fff,
+      // Menus y listas desplegables.
+      surface-container: #fff,
     )
   );
 
-  // El verde de la marca, algo mas oscuro para que la letra de los botones se lea bien.
   @include mat.button-overrides(
     (
-      filled-container-color: #078370,
-      outlined-label-text-color: #066b5c,
-      text-label-text-color: #066b5c,
+      // Con el raton o el foco se oscurecen: si se aclaran, la letra blanca no se lee bien.
+      filled-state-layer-color: #000,
+      outlined-label-text-color: var(--psi-link),
+      text-label-text-color: var(--psi-link),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      filled-container-color: var(--mat-sys-surface),
+    )
+  );
+
+  @include mat.table-overrides(
+    (
+      row-item-outline-color: var(--mat-sys-outline-variant),
     )
   );
 }
 
 html {
-  /* Verde de la marca oscurecido, para enlaces y texto pequeno. */
+  /* La paleta. Es la misma en psi, psi-usuarios y psi-calendario: si cambia en una, cambia en las tres. */
+  /* Graficas y detalles, sin texto pequeno encima. */
+  --psi-marca: #099a84;
+  /* Cabecera y botones principales, con letra blanca. */
+  --psi-accion: #078370;
+  /* Enlaces y texto verde. */
   --psi-link: #066b5c;
+  --psi-fondo: #f6faf9;
+  /* Cuestionarios y espacio del paciente. Ni en botones ni para avisar. */
+  --psi-acento: #654799;
+  --psi-acento-fondo: #f2edfe;
+  /* Informacion y lo que esta pendiente. */
+  --psi-info: #0c628c;
+  --psi-info-fondo: #e3f3fe;
+  /* Lo confirmado, aprobado o activo. */
+  --psi-hecho: #1c6c31;
+  --psi-hecho-fondo: #e1f7e3;
+  /* Lo que conviene mirar. */
+  --psi-aviso: #5c3d00;
+  --psi-aviso-fondo: #fff3d6;
 }
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
+  background: var(--psi-fondo);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
 }

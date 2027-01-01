@@ -53,8 +53,8 @@ import { Respuestas } from './cuestionarios-api';
     }
     .alerta {
       border-radius: 8px;
-      background: #fff3d6;
-      color: #5c3d00;
+      background: var(--psi-aviso-fondo);
+      color: var(--psi-aviso);
     }
     .nota {
       font: var(--mat-sys-body-small);

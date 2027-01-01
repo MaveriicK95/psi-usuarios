@@ -93,7 +93,7 @@ import { Envio } from './cuestionarios-api';
     }
     polyline {
       fill: none;
-      stroke: #099a84;
+      stroke: var(--psi-marca);
       stroke-width: 2px;
       stroke-linejoin: round;
       vector-effect: non-scaling-stroke;
@@ -106,11 +106,15 @@ import { Envio } from './cuestionarios-api';
       padding: 0;
       border: 0;
       border-radius: 50%;
-      background: radial-gradient(#099a84 5px, #fff 5.5px 7px, transparent 7.5px);
+      background: radial-gradient(
+        var(--psi-marca) 5px,
+        var(--mat-sys-surface) 5.5px 7px,
+        transparent 7.5px
+      );
       transform: translate(-50%, 50%);
     }
     .punto:focus-visible {
-      outline: 2px solid var(--psi-link, #066b5c);
+      outline: 2px solid var(--psi-link);
     }
     .ultimo {
       position: absolute;

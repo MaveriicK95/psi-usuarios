@@ -16,7 +16,7 @@ import { MiCuestionario, MiDocumento, MiEspacioApi } from './mi-espacio-api';
   selector: 'usr-mi-espacio',
   imports: [ALaVista, DatePipe, MatButtonModule, MatProgressBarModule, RouterLink, Tamano],
   template: `
-    <div class="cabecera"><h1>Mi espacio</h1></div>
+    <div class="cabecera"><h1 class="acento">Mi espacio</h1></div>
     @if (error()) {
       <div class="error" role="alert" usrALaVista>
         {{ error() }}
@@ -29,8 +29,8 @@ import { MiCuestionario, MiDocumento, MiEspacioApi } from './mi-espacio-api';
       <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
     }
     @if (cuestionarios(); as lista) {
-      <section>
-        <h2>Cuestionarios</h2>
+      <section class="cuestionarios">
+        <h2 class="acento">Cuestionarios</h2>
         <ul class="lista">
           @for (c of lista; track c.id) {
             <li>
@@ -61,7 +61,7 @@ import { MiCuestionario, MiDocumento, MiEspacioApi } from './mi-espacio-api';
     }
     @if (documentos(); as lista) {
       <section>
-        <h2>Documentos</h2>
+        <h2 class="acento">Documentos</h2>
         <ul class="lista">
           @for (d of lista; track d.id) {
             <li>
@@ -92,6 +92,9 @@ import { MiCuestionario, MiDocumento, MiEspacioApi } from './mi-espacio-api';
   styles: `
     .lista li:last-child {
       border: 0;
+    }
+    .cuestionarios {
+      background: var(--psi-acento-fondo);
     }
   `,
   styleUrls: ['../comun/pagina.scss', '../comun/tarjeta.scss'],

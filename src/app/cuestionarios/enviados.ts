@@ -19,7 +19,7 @@ import { VerRespuestas } from './ver-respuestas';
   imports: [ALaVista, DatePipe, Evolucion, MatButtonModule],
   template: `
     <div class="cabecera">
-      <h2>Cuestionarios</h2>
+      <h2 class="acento">Cuestionarios</h2>
       @if (paciente().esTerapeuta) {
         <button matButton="filled" type="button" (click)="enviar()">Enviar cuestionario</button>
       }

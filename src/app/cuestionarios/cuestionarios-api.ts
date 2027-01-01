@@ -89,8 +89,11 @@ export class CuestionariosApi {
     return this.pedir(`${this.url(paciente)}/${id}`);
   }
 
-  enviar(paciente: string, cuestionario: number): Observable<unknown> {
-    return this.http.post(this.url(paciente), { cuestionario });
+  /** Da `false` si no se ha podido avisar al paciente por correo. Queda enviado igual. */
+  enviar(paciente: string, cuestionario: number): Observable<boolean> {
+    return this.http
+      .post<Respuesta<{ avisado: boolean }>>(this.url(paciente), { cuestionario })
+      .pipe(map((respuesta) => respuesta.root.avisado));
   }
 
   cancelar(paciente: string, id: number): Observable<unknown> {

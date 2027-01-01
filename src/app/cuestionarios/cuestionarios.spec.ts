@@ -79,7 +79,10 @@ describe('Cuestionarios y documentos', () => {
     ]);
   });
 
-  it('no ofrece enviar otra vez el que esta pendiente', async () => {
+  it.each([
+    [true, 'Hemos avisado'],
+    [false, 'no hemos podido avisar'],
+  ])('envia sin repetir el pendiente y dice si ha avisado: %s', async (avisado, mensaje) => {
     const fixture = await mostrarEnvios([{ ...ENVIO, contestado: null, puntuacion: null }]);
     const cambio = vi.fn();
     fixture.componentInstance.cambio.subscribe(cambio);
@@ -100,8 +103,9 @@ describe('Cuestionarios y documentos', () => {
     boton('Enviar', dialogo()).click();
     const envio = backend.expectOne(`${HISTORIAS_URL}/1/cuestionarios`);
     expect(envio.request.body).toEqual({ cuestionario: 2 });
-    envio.flush(ok(null));
+    envio.flush(ok({ avisado }));
     await vi.waitFor(() => expect(cambio).toHaveBeenCalledOnce());
+    expect(document.querySelector('mat-snack-bar-container')?.textContent).toContain(mensaje);
   });
 
   it('quien no es su terapeuta no puede enviar ni retirar', async () => {

@@ -7,14 +7,14 @@ import { RouterLink } from '@angular/router';
 import { mensajeDeError } from '../comun/usuarios-api';
 import { Cuestionario, CuestionariosApi } from './cuestionarios-api';
 
-/** Se cierra con `true` si se ha enviado. */
+/** Si se ha enviado, se cierra diciendo si se ha podido avisar al paciente. */
 @Component({
   selector: 'usr-enviar-cuestionario',
   imports: [MatButtonModule, MatDialogModule, MatRadioModule, ReactiveFormsModule, RouterLink],
   template: `
     <h2 mat-dialog-title>Enviar cuestionario</h2>
     <mat-dialog-content>
-      <p>Lo encontrará al entrar en su espacio. No recibe ningún aviso.</p>
+      <p>Lo encontrará al entrar en su espacio. Le avisaremos por correo, sin decir cuál es.</p>
       @if (error()) {
         <p class="aviso" role="alert">{{ error() }}</p>
       }
@@ -81,7 +81,7 @@ export class EnviarCuestionario {
     this.ocupado.set(true);
     this.error.set('');
     this.api.enviar(this.datos.paciente, this.elegido.value!).subscribe({
-      next: () => this.dialogo.close(true),
+      next: (avisado) => this.dialogo.close(avisado),
       error: (error) => {
         this.error.set(mensajeDeError(error));
         this.ocupado.set(false);

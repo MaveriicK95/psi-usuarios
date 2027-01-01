@@ -131,8 +131,15 @@ export class Enviados {
         width: '480px',
       })
       .afterClosed()
-      .pipe(filter(Boolean))
-      .subscribe(() => this.hecho('Cuestionario enviado'));
+      // Si se cancela, no llega un booleano.
+      .pipe(filter((avisado) => typeof avisado === 'boolean'))
+      .subscribe((avisado) =>
+        this.hecho(
+          avisado
+            ? 'Cuestionario enviado. Hemos avisado al paciente por correo'
+            : 'Cuestionario enviado, pero no hemos podido avisar al paciente por correo',
+        ),
+      );
   }
 
   protected cancelar(envio: Envio): void {
@@ -159,7 +166,7 @@ export class Enviados {
   }
 
   private hecho(mensaje: string): void {
-    this.avisos.open(mensaje, undefined, { duration: 4000 });
+    this.avisos.open(mensaje, undefined, { duration: 6000 });
     this.cambio.emit();
   }
 

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { HISTORIAS_URL, USUARIOS_URL } from '../comun/api.config';
+import { CITAS_URL, HISTORIAS_URL, USUARIOS_URL } from '../comun/api.config';
 import { Entrada, Paciente } from './pacientes-api';
 import { routes } from './pacientes.routes';
 
@@ -61,15 +61,75 @@ describe('Pacientes', () => {
     campo.value = texto;
     campo.dispatchEvent(new Event('input'));
   };
-  const responder = (paciente: Paciente, ...entradas: Entrada[]) => {
-    backend.expectOne(`${USUARIOS_URL}/pacientes/1`).flush(ok(paciente));
+  const responderEntradas = (...entradas: Entrada[]) =>
     backend.expectOne(`${ENTRADAS}?page=0&size=10`).flush(de(...entradas));
+  const responderPaciente = (paciente: Paciente, citas: unknown[] = [], envios: unknown[] = []) => {
+    backend.expectOne(`${USUARIOS_URL}/pacientes/1`).flush(ok(paciente));
+    const datos = { email: 'ana@prueba.test', birthDate: '1990-05-20' };
+    backend.expectOne(`${USUARIOS_URL}/1`).flush(ok(datos));
+    backend.expectOne((r) => r.url === CITAS_URL).flush(ok({ citas }));
+    backend.expectOne(`${HISTORIAS_URL}/1/cuestionarios`).flush(ok(envios));
   };
   async function abrir(paciente: Paciente, ...entradas: Entrada[]) {
     await harness.navigateByUrl('/pacientes/1');
-    responder(paciente, ...entradas);
+    responderPaciente(paciente);
+    await vi.waitFor(() => responderEntradas(...entradas));
     await estable();
   }
+
+  it('reune los datos, las proximas citas y los avisos', async () => {
+    const cita = { id: 1, nombre: 'Sesión', inicio: '2026-12-30T10:00:00Z', estado: 'PENDIENTE' };
+    const con = (id: string) => ({ organizador: { id: 'freud' }, asistentes: [{ id }] });
+    const envio = { id: 3, cuestionario: 1, nombre: 'PHQ-9', contestado: '2026-12-20T10:00:00Z' };
+    await harness.navigateByUrl('/pacientes/1');
+    responderPaciente(
+      ANA,
+      [
+        { ...cita, ...con('1') },
+        { ...cita, id: 2, nombre: 'Anulada', ...con('1'), estado: 'CANCELADA' },
+        { ...cita, id: 3, nombre: 'De otro', ...con('2') },
+      ],
+      // Solo cuenta la ultima vez que contesto a cada uno.
+      [
+        { ...envio, alerta: true },
+        { ...envio, id: 2, cuestionario: 2, nombre: 'GAD-7', alerta: false },
+        { ...envio, id: 1, cuestionario: 2, nombre: 'GAD-7', alerta: true },
+      ],
+    );
+    await vi.waitFor(() => responderEntradas());
+    await estable();
+    const resumen = page().querySelector('.resumen')!.textContent;
+    expect(resumen).toContain('20/05/1990');
+    expect(resumen).toContain('ana@prueba.test');
+    expect(resumen).toContain('Sesión');
+    expect(resumen).not.toContain('Anulada');
+    expect(resumen).not.toContain('De otro');
+    const avisos = [...page().querySelectorAll('.aviso')].map((aviso) => aviso.textContent);
+    expect(avisos.length).toBe(1);
+    expect(avisos[0]).toContain('PHQ-9');
+  });
+
+  it('si fallan las citas o los datos, se sigue viendo la historia', async () => {
+    await harness.navigateByUrl('/pacientes/1');
+    backend.expectOne(`${USUARIOS_URL}/pacientes/1`).flush(ok(ANA));
+    const fallo = { status: 502, statusText: 'Bad Gateway' };
+    backend.expectOne(`${USUARIOS_URL}/1`).flush(null, fallo);
+    backend.expectOne((r) => r.url === CITAS_URL).flush(null, fallo);
+    backend.expectOne(`${HISTORIAS_URL}/1/cuestionarios`).flush(null, fallo);
+    await vi.waitFor(() => responderEntradas(SESION));
+    await estable();
+    expect(page().textContent).toContain('Ahora no se pueden consultar');
+    expect(page().textContent).toContain('Duerme mal');
+  });
+
+  it('al llegar desde una cita abre una anotacion de ese dia', async () => {
+    await harness.navigateByUrl('/pacientes/1?anotar=2026-12-15');
+    responderPaciente(ANA);
+    await vi.waitFor(() => responderEntradas());
+    await estable();
+    expect(page().querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe('2026-12-15');
+    expect(TestBed.inject(Router).url).toBe('/pacientes/1');
+  });
 
   it('un terapeuta ve los suyos', async () => {
     await harness.navigateByUrl('/pacientes');
@@ -110,7 +170,7 @@ describe('Pacientes', () => {
     expect(alta.request.body.texto).toBe('Segunda sesión');
     expect(alta.request.body.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     alta.flush(ok(null));
-    responder(ANA, SESION);
+    responderEntradas(SESION);
     await estable();
     expect(page().querySelector('textarea')).toBeNull();
   });
@@ -194,7 +254,7 @@ describe('Pacientes', () => {
     const cambio = backend.expectOne(`${USUARIOS_URL}/pacientes/1/terapeuta`);
     expect(cambio.request.body).toEqual({ terapeuta: 'jung' });
     cambio.flush(ok(null));
-    await vi.waitFor(() => responder({ ...sinTerapeuta, terapeuta: ANA.terapeuta }, SESION));
+    await vi.waitFor(() => responderPaciente({ ...sinTerapeuta, terapeuta: ANA.terapeuta }));
   });
 
   it('el terapeuta que lo cede vuelve al listado, porque ya no puede verlo', async () => {

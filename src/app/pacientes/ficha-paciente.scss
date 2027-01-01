@@ -1,0 +1,49 @@
+.resumen {
+  display: grid;
+  // En un movil, una debajo de otra.
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+
+  section {
+    margin: 0;
+  }
+
+  h2 {
+    margin-bottom: 8px;
+  }
+
+  .lista li {
+    padding: 8px 0;
+
+    &:last-child {
+      border: 0;
+    }
+  }
+}
+
+dl {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+dt {
+  width: 90px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin-top: 16px;
+}

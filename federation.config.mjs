@@ -10,6 +10,7 @@ export default withNativeFederation({
     './routes': './src/app/usuarios.routes.ts',
     './roles': './src/app/roles/roles.routes.ts',
     './pacientes': './src/app/pacientes/pacientes.routes.ts',
+    './mi-espacio': './src/app/mi-espacio/mi-espacio.routes.ts',
     './perfil': './src/app/perfil/perfil.routes.ts',
   },
 

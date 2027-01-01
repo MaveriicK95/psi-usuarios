@@ -1,0 +1,37 @@
+.ancho {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+section p {
+  margin-top: 0;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 8px;
+  margin-bottom: 8px;
+
+  button {
+    margin-top: 4px;
+  }
+
+  mat-checkbox {
+    flex-basis: 100%;
+    margin: -12px 0 8px;
+  }
+}
+
+.largo {
+  flex: 1 1 200px;
+}
+
+.corto {
+  width: 110px;
+}
+
+.error {
+  margin-top: 16px;
+}

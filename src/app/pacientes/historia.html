@@ -1,6 +1,10 @@
 <div class="cabecera">
-  <h1>{{ nombre() }}</h1>
-  <a matButton routerLink="..">Volver a pacientes</a>
+  <h2>Historia</h2>
+  @if (paciente().esTerapeuta && !editando()) {
+    <button matButton="filled" type="button" [disabled]="ocupado()" (click)="editar(null)">
+      Nueva anotación
+    </button>
+  }
 </div>
 
 @if (error() && !editando()) {
@@ -15,28 +19,8 @@
   <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
 }
 
-@if (paciente(); as p) {
-  <section class="terapeuta">
-    <span
-      >Terapeuta: <strong>{{ p.terapeuta?.nombre ?? 'Sin asignar' }}</strong></span
-    >
-    <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="cambiarTerapeuta()">
-      {{ p.terapeuta ? 'Cambiar terapeuta' : 'Asignar terapeuta' }}
-    </button>
-  </section>
-
-  <div class="cabecera">
-    <h2>Historia</h2>
-    @if (p.esTerapeuta && !editando()) {
-      <button matButton="filled" type="button" [disabled]="ocupado()" (click)="editar(null)">
-        Nueva anotación
-      </button>
-    }
-  </div>
-
-  @if (editando()?.entrada === null) {
-    <section><ng-container [ngTemplateOutlet]="editor" /></section>
-  }
+@if (editando()?.entrada === null) {
+  <section><ng-container [ngTemplateOutlet]="editor" /></section>
 }
 
 @if (pagina(); as datos) {
@@ -47,7 +31,7 @@
       } @else {
         <div class="cabecera">
           <h3>{{ entrada.fecha | date: 'dd/MM/yyyy' }}</h3>
-          @if (paciente()?.esTerapeuta && !editando()) {
+          @if (paciente().esTerapeuta && !editando()) {
             <button matButton type="button" [disabled]="ocupado()" (click)="editar(entrada)">
               Modificar
             </button>

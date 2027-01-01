@@ -1,0 +1,174 @@
+<div class="cabecera">
+  <h1>{{ nuevo ? 'Nuevo cuestionario' : (actual()?.nombre ?? 'Cuestionario') }}</h1>
+  <a matButton routerLink="..">Volver a cuestionarios</a>
+</div>
+
+@if (ocupado()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
+}
+
+@if (nuevo || actual()) {
+  @if (soloVer()) {
+    <p>
+      {{
+        actual()!.autor
+          ? 'Solo puede cambiarlo quien lo creó: ' + actual()!.autor + '.'
+          : 'Este ya viene preparado y no se puede cambiar.'
+      }}
+    </p>
+  } @else if (!nuevo) {
+    <p>Los que ya has enviado no cambian.</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <mat-form-field class="ancho">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="nombre" maxlength="150" autocomplete="off" required />
+      <mat-hint>Lo ve el paciente: mejor sin nombrar ningún trastorno</mat-hint>
+      <mat-error>El nombre es obligatorio</mat-error>
+    </mat-form-field>
+    <mat-form-field class="ancho">
+      <mat-label>Instrucciones para el paciente</mat-label>
+      <textarea
+        matInput
+        cdkTextareaAutosize
+        cdkAutosizeMinRows="2"
+        formControlName="instrucciones"
+        maxlength="1000"
+        required
+      ></textarea>
+      <mat-error>Las instrucciones son obligatorias</mat-error>
+    </mat-form-field>
+
+    <section formArrayName="preguntas">
+      <h2>Preguntas</h2>
+      @for (p of form.controls.preguntas.controls; track p; let i = $index) {
+        <div
+          class="fila"
+          role="group"
+          [attr.aria-label]="'Pregunta ' + (i + 1)"
+          [formGroupName]="i"
+        >
+          <mat-form-field class="largo">
+            <mat-label>Pregunta {{ i + 1 }}</mat-label>
+            <textarea
+              matInput
+              cdkTextareaAutosize
+              formControlName="texto"
+              maxlength="500"
+              required
+            ></textarea>
+            <mat-error>Escribe la pregunta o quítala</mat-error>
+          </mat-form-field>
+          @if (!soloVer() && form.controls.preguntas.length > 1) {
+            <button
+              matIconButton
+              type="button"
+              [attr.aria-label]="'Quitar la pregunta ' + (i + 1)"
+              (click)="quitar(form.controls.preguntas, i)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+          <mat-checkbox formControlName="alerta">Avisarme si responde con algún punto</mat-checkbox>
+        </div>
+      }
+      @if (!soloVer() && form.controls.preguntas.length < 50) {
+        <button matButton="outlined" type="button" (click)="anadirPregunta()">
+          Añadir pregunta
+        </button>
+      }
+    </section>
+
+    <section formArrayName="opciones">
+      <h2>Respuestas posibles</h2>
+      <p>Son las mismas para todas las preguntas.</p>
+      @for (o of form.controls.opciones.controls; track o; let i = $index) {
+        <div
+          class="fila"
+          role="group"
+          [attr.aria-label]="'Respuesta ' + (i + 1)"
+          [formGroupName]="i"
+        >
+          <mat-form-field class="largo">
+            <mat-label>Respuesta {{ i + 1 }}</mat-label>
+            <input matInput formControlName="texto" maxlength="100" autocomplete="off" required />
+            <mat-error>Escribe la respuesta o quítala</mat-error>
+          </mat-form-field>
+          <mat-form-field class="corto">
+            <mat-label>Puntos</mat-label>
+            <input matInput type="number" min="0" max="100" formControlName="puntos" required />
+            <mat-error>De 0 a 100</mat-error>
+          </mat-form-field>
+          @if (!soloVer() && form.controls.opciones.length > 2) {
+            <button
+              matIconButton
+              type="button"
+              [attr.aria-label]="'Quitar la respuesta ' + (i + 1)"
+              (click)="quitar(form.controls.opciones, i)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </div>
+      }
+      @if (!soloVer() && form.controls.opciones.length < 10) {
+        <button matButton="outlined" type="button" (click)="anadirOpcion()">
+          Añadir respuesta
+        </button>
+      }
+    </section>
+
+    <section formArrayName="rangos">
+      <h2>Qué significa la puntuación</h2>
+      <p>Opcional. El total puede ir de 0 a {{ maximo() }}. El paciente no lo ve.</p>
+      @for (r of form.controls.rangos.controls; track r; let i = $index) {
+        <div class="fila" role="group" [attr.aria-label]="'Rango ' + (i + 1)" [formGroupName]="i">
+          <mat-form-field class="corto">
+            <mat-label>Desde</mat-label>
+            <input matInput type="number" min="0" formControlName="desde" required />
+            <mat-error>Número no válido</mat-error>
+          </mat-form-field>
+          <mat-form-field class="corto">
+            <mat-label>Hasta</mat-label>
+            <input matInput type="number" min="0" formControlName="hasta" required />
+            <mat-error>Número no válido</mat-error>
+          </mat-form-field>
+          <mat-form-field class="largo">
+            <mat-label>Significado</mat-label>
+            <input matInput formControlName="texto" maxlength="100" autocomplete="off" required />
+            <mat-error>Escribe qué significa o quítalo</mat-error>
+          </mat-form-field>
+          @if (!soloVer()) {
+            <button
+              matIconButton
+              type="button"
+              [attr.aria-label]="'Quitar el rango ' + (i + 1)"
+              (click)="quitar(form.controls.rangos, i)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </div>
+      }
+      @if (!soloVer() && form.controls.rangos.length < 10) {
+        <button matButton="outlined" type="button" (click)="anadirRango()">Añadir rango</button>
+      }
+    </section>
+
+    @if (error()) {
+      <div class="error" role="alert" usrALaVista>{{ error() }}</div>
+    }
+    @if (!soloVer()) {
+      <div class="acciones">
+        <button matButton="filled" type="submit" [disabled]="ocupado()">Guardar</button>
+        <a matButton routerLink="..">Cancelar</a>
+      </div>
+    }
+  </form>
+} @else if (error()) {
+  <div class="error" role="alert">
+    {{ error() }}
+    <button matButton type="button" (click)="cargar()">Reintentar</button>
+  </div>
+}

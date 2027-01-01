@@ -1,6 +1,6 @@
 import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,19 +10,17 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { filter, forkJoin } from 'rxjs';
+import { filter } from 'rxjs';
 import { ALaVista } from '../comun/a-la-vista';
-import { ConCambios, avisarAlCerrar, descartarCambios } from '../comun/cambios';
+import { ConCambios, descartarCambios } from '../comun/cambios';
 import { hoy, noFutura, obligatorio, senalarErrores } from '../comun/formularios';
 import { Pagina } from '../comun/modelo';
 import { mensajeDeError } from '../comun/usuarios-api';
-import { ElegirTerapeuta } from './elegir-terapeuta';
 import { Entrada, Paciente, PacientesApi } from './pacientes-api';
 
 const POR_PAGINA = 10;
 
-/** Historia de un paciente. Escribe en ella su terapeuta; Nietzsche solo la lee. */
+/** Anotaciones en la historia de un paciente. Escribe en ella su terapeuta; Nietzsche solo la lee. */
 @Component({
   selector: 'usr-historia',
   imports: [
@@ -36,26 +34,21 @@ const POR_PAGINA = 10;
     MatProgressBarModule,
     NgTemplateOutlet,
     ReactiveFormsModule,
-    RouterLink,
   ],
   templateUrl: './historia.html',
-  styleUrls: ['../comun/pagina.scss', './historia.scss'],
+  styleUrls: ['../comun/pagina.scss', './historia.scss', './apartado.scss'],
 })
-export class Historia implements ConCambios {
+export class Historia implements ConCambios, OnInit {
   private readonly api = inject(PacientesApi);
   private readonly avisos = inject(MatSnackBar);
   private readonly dialogo = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly router = inject(Router);
-  private readonly ruta = inject(ActivatedRoute);
-  private readonly id = this.ruta.snapshot.paramMap.get('id')!;
   private numero = 0;
 
-  protected readonly paciente = signal<Paciente | undefined>(undefined);
-  protected readonly nombre = computed(() => {
-    const p = this.paciente();
-    return p ? [p.nombre, p.apellido1, p.apellido2].filter(Boolean).join(' ') : 'Paciente';
-  });
+  readonly paciente = input.required<Paciente>();
+  /** AAAA-MM-DD. Si puede escribir, empieza con una anotacion de ese dia. */
+  readonly anotar = input<string | null>(null);
+
   protected readonly pagina = signal<Pagina<Entrada> | undefined>(undefined);
   /** La anotacion que se esta escribiendo. Con `entrada` null es nueva. */
   protected readonly editando = signal<{ entrada: Entrada | null } | undefined>(undefined);
@@ -67,8 +60,11 @@ export class Historia implements ConCambios {
     texto: new FormControl('', { nonNullable: true, validators: obligatorio }),
   });
 
-  constructor() {
-    avisarAlCerrar(this);
+  ngOnInit(): void {
+    const fecha = this.anotar();
+    if (this.paciente().esTerapeuta && fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      this.editar(null, fecha);
+    }
     this.cargar();
   }
 
@@ -79,11 +75,11 @@ export class Historia implements ConCambios {
   protected cargar(): void {
     this.ocupado.set(true);
     this.error.set('');
-    forkJoin([this.api.paciente(this.id), this.api.entradas(this.id, this.numero, POR_PAGINA)])
+    this.api
+      .entradas(this.paciente().id, this.numero, POR_PAGINA)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ([paciente, pagina]) => {
-          this.paciente.set(paciente);
+        next: (pagina) => {
           this.pagina.set(pagina);
           this.ocupado.set(false);
         },
@@ -96,8 +92,8 @@ export class Historia implements ConCambios {
     this.cargar();
   }
 
-  protected editar(entrada: Entrada | null): void {
-    this.form.reset({ fecha: entrada?.fecha ?? hoy(), texto: entrada?.texto ?? '' });
+  protected editar(entrada: Entrada | null, fecha = hoy()): void {
+    this.form.reset({ fecha: entrada?.fecha ?? fecha, texto: entrada?.texto ?? '' });
     this.error.set('');
     this.editando.set({ entrada });
   }
@@ -111,45 +107,30 @@ export class Historia implements ConCambios {
     }
     this.ocupado.set(true);
     this.error.set('');
-    this.api.guardarEntrada(this.id, this.form.getRawValue(), editando.entrada).subscribe({
-      next: () => {
-        this.avisos.open('Anotación guardada', undefined, { duration: 4000 });
-        this.editando.set(undefined);
-        if (!editando.entrada) this.numero = 0;
-        this.cargar();
-      },
-      // Lo escrito sigue en pantalla.
-      error: (error) => this.fallo(error),
-    });
+    this.api
+      .guardarEntrada(this.paciente().id, this.form.getRawValue(), editando.entrada)
+      .subscribe({
+        next: () => {
+          this.avisos.open('Anotación guardada', undefined, { duration: 4000 });
+          this.editando.set(undefined);
+          if (!editando.entrada) this.numero = 0;
+          this.cargar();
+        },
+        // Lo escrito sigue en pantalla.
+        error: (error) => this.fallo(error),
+      });
   }
 
   protected cancelar(): void {
     descartarCambios(this, this.dialogo)
       .pipe(filter(Boolean))
-      .subscribe(() => {
-        this.error.set('');
-        this.editando.set(undefined);
-      });
+      .subscribe(() => this.cerrar());
   }
 
-  protected cambiarTerapeuta(): void {
-    const paciente = this.paciente()!;
-    descartarCambios(this, this.dialogo)
-      .pipe(filter(Boolean))
-      .subscribe(() => {
-        this.error.set('');
-        this.editando.set(undefined);
-        this.dialogo
-          .open<ElegirTerapeuta, Paciente, boolean>(ElegirTerapeuta, { data: paciente })
-          .afterClosed()
-          .pipe(filter(Boolean))
-          .subscribe(() => {
-            this.avisos.open('Terapeuta cambiado', undefined, { duration: 4000 });
-            // Quien lo era ya no puede ver esta pagina.
-            if (paciente.esTerapeuta) this.router.navigate(['..'], { relativeTo: this.ruta });
-            else this.cargar();
-          });
-      });
+  /** Sin preguntar. */
+  cerrar(): void {
+    this.error.set('');
+    this.editando.set(undefined);
   }
 
   private fallo(error: unknown): void {

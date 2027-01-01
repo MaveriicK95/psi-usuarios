@@ -5,7 +5,7 @@ medicina, administradores y superusuarios, y el perfil propio en `/perfil`, para
 
 ## Arrancar
 
-Necesita Node.js 26, los microservicios `security` (1001), `users` (1002) e `historias` (1003), y `psi` (4200).
+Necesita Node.js 26, los microservicios `security` (1001), `users` (1002), `historias` (1003) y `schedule` (1004), y `psi` (4200).
 
 ```
 npm install
@@ -22,7 +22,11 @@ y el token los pone `psi`. Abierto suelto muestra las pantallas, pero las llamad
 
 `./routes` (`src/app/usuarios.routes.ts`): listado, alta (`nuevo`) y ficha (`:id`).
 `./roles` (`src/app/roles/roles.routes.ts`): roles que se pueden dar a los usuarios.
-`./pacientes` (`src/app/pacientes/pacientes.routes.ts`): pacientes, su terapeuta y su historia.
+`./pacientes` (`src/app/pacientes/pacientes.routes.ts`): pacientes y la ficha de cada uno: datos, proximas citas, historia,
+documentos y cuestionarios. Con `?anotar=AAAA-MM-DD` se abre escribiendo una anotacion de ese dia. En `cuestionarios`
+estan los que se pueden enviar.
+`./mi-espacio` (`src/app/mi-espacio/mi-espacio.routes.ts`): lo que ve un paciente: los documentos que se comparten con el
+y los cuestionarios que tiene que contestar.
 `./perfil` (`src/app/perfil/perfil.routes.ts`): datos e imagen de quien ha iniciado sesion.
 Las direcciones de los microservicios estan en `src/app/comun/api.config.ts`.
 

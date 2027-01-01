@@ -1,0 +1,104 @@
+<div class="cabecera">
+  <h1>{{ nombre() }}</h1>
+  <a matButton routerLink="..">Volver a pacientes</a>
+</div>
+
+@if (error()) {
+  <div class="error" role="alert" usrALaVista>
+    {{ error() }}
+    <button matButton type="button" (click)="cargar()">Reintentar</button>
+  </div>
+}
+@if (ocupado()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Cargando" />
+}
+
+@if (paciente(); as p) {
+  @for (envio of alertas(); track envio.id) {
+    <div class="aviso" role="status">
+      <span
+        >En «{{ envio.nombre }}», contestado el {{ envio.contestado | date: 'dd/MM/yyyy' }}, hay una
+        respuesta que conviene revisar cuanto antes.</span
+      >
+      <button matButton="outlined" type="button" (click)="verAlerta(envio)">Ver respuestas</button>
+    </div>
+  }
+
+  <div class="resumen">
+    <section>
+      <h2>Datos</h2>
+      <dl>
+        <div>
+          <dt>Documento</dt>
+          <dd>{{ p.dni }}</dd>
+        </div>
+        @if (datos(); as d) {
+          <div>
+            <dt>Nacimiento</dt>
+            <dd>{{ d.birthDate | date: 'dd/MM/yyyy' }} ({{ edad() }} años)</dd>
+          </div>
+          <div>
+            <dt>Correo</dt>
+            <dd>{{ d.email }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Terapeuta</dt>
+          <dd>{{ p.terapeuta?.nombre ?? 'Sin asignar' }}</dd>
+        </div>
+      </dl>
+      <button
+        matButton="outlined"
+        type="button"
+        [disabled]="ocupado()"
+        (click)="cambiarTerapeuta()"
+      >
+        {{ p.terapeuta ? 'Cambiar terapeuta' : 'Asignar terapeuta' }}
+      </button>
+    </section>
+
+    <section>
+      <h2>Próximas citas</h2>
+      @if (citas(); as lista) {
+        <ul class="lista">
+          @for (cita of lista.slice(0, 4); track cita.id) {
+            <li>
+              <div>
+                <strong>{{ cita.inicio | date: 'dd/MM/yyyy, HH:mm' }}</strong>
+                <p class="detalle">{{ cita.nombre }}</p>
+              </div>
+            </li>
+          } @empty {
+            <li><p>No tiene ninguna en los próximos 90 días.</p></li>
+          }
+        </ul>
+        @if (lista.length > 4) {
+          <p class="detalle">Y {{ lista.length - 4 }} más en los próximos 90 días.</p>
+        }
+      } @else if (citas() === null) {
+        <p>Ahora no se pueden consultar.</p>
+      }
+    </section>
+  </div>
+
+  <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+    <mat-tab label="Historia">
+      <usr-historia [paciente]="p" [anotar]="anotar" />
+    </mat-tab>
+    <mat-tab label="Documentos">
+      <ng-template matTabContent><usr-documentos [paciente]="p" /></ng-template>
+    </mat-tab>
+    <mat-tab label="Cuestionarios">
+      <ng-template matTabContent>
+        @if (envios(); as lista) {
+          <usr-enviados [paciente]="p" [envios]="lista" (cambio)="cargarEnvios()" />
+        } @else if (envios() === null) {
+          <div class="error" role="alert">
+            No se han podido cargar los cuestionarios.
+            <button matButton type="button" (click)="cargarEnvios()">Reintentar</button>
+          </div>
+        }
+      </ng-template>
+    </mat-tab>
+  </mat-tab-group>
+}

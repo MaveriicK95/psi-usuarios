@@ -19,6 +19,9 @@ Proyectos hermanos: `psi` (contenedor, 4200), `security` (1001), `users` (1002) 
 - Los errores se muestran con `mensajeDeError`, que usa el mensaje del microservicio.
 - Lo que puede hacer quien ha entrado viene de `GET /usuarios/permisos`. `superuser` y `nietzsche` solo llegan a quien
   lo es: no mostrar a los demas nada que revele que esos permisos existen.
+- Al paciente no se le muestra nunca la puntuacion de un cuestionario, ni que una respuesta avisa a su terapeuta. La
+  pantalla de contestar lleva siempre el aviso del 024 y el 112.
+- En la ficha, si falla una parte (citas, datos, cuestionarios) las demas se siguen viendo.
 - Confirmar antes de perder un texto sin guardar, tambien al salir de la pagina (`canDeactivate`).
 - Una pantalla nueva se expone en `federation.config.mjs` y se enlaza desde `psi`; despues, reiniciar los dos.
 - Las versiones de Angular y Material son las mismas que en `psi`: se actualizan a la vez.
